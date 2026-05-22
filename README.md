@@ -2,108 +2,73 @@
 
 Research prototype, not official StereoPilot training code.
 
-## FullFT Branch Note
+This branch contains the latest full-parameter `wan_stereo` training replica used for the aligned StereoPilot-style training chain. It keeps the repository public-safe: code, configs, docs, and workspace placeholders are tracked; model weights, datasets, caches, checkpoints, generated videos, and exported safetensors are not included.
 
-This `FullFT` branch carries the full-parameter training variant of the `wan_stereo` replica. The `main` branch remains the public-safe LoRA-oriented snapshot; this branch updates `diffusion-pipe-stereo/` with full-parameter configs, exporter support, AdamW examples, and the bidirectional/cycle reconstruction loss implementation used in the later experiments.
+## What This Branch Reproduces
 
-This repository is a public-safe workspace skeleton for an engineering reproduction of a StereoPilot-style stereo-video training and inference workflow. It keeps the remote project structure visible while excluding large or licensed artifacts.
+The current FullFT chain is:
 
-It combines:
+```text
+Wan2.1-T2V-1.3B base
+  -> paired left/right stereo clips
+  -> ShareCaptioner captions from left-eye videos
+  -> mixed-domain training
+       Stereo4D / VR180 / parallel data: domain_label = "parallel"
+       3D Movie / SBS / converged data: domain_label = "converged"
+  -> full-parameter cycle reconstruction training
+  -> export to official StereoPilot transformer safetensors format
+  -> official StereoPilot sample.py inference smoke test
+```
 
-- `StereoPilot/`: upstream StereoPilot inference snapshot, including small assets, sample inputs, and checkpoint/output placeholders.
-- `diffusion-pipe-stereo/`: diffusion-pipe-based `wan_stereo` training replica.
-- workspace artifact directories such as `data/`, `datasets/`, `runs/`, `models/`, and `stereopilot_exports/`, represented by README placeholders.
+Key training defaults used by the latest aligned experiments:
 
-The goal is to prove an end-to-end path from paired left/right stereo clips to either a LoRA adapter or a full-parameter `StereoPilot.safetensors`-style checkpoint that can be loaded by the StereoPilot inference code. On this branch, the primary training path is full-parameter fine-tuning.
-
-## What Is Not Included
-
-This public repository intentionally does not include large or licensed artifacts:
-
-- model weights or checkpoints
-- Wan2.1 base weights
-- official StereoPilot weights
-- LoRA adapters or merged safetensors
-- downloaded datasets, extracted videos, generated training clips, or evaluation videos
-- training caches, DeepSpeed checkpoints, run logs, or generated inference outputs
-
-Before pushing changes, run:
-
-```bash
-bash scripts/pre_push_safety_check.sh
-bash scripts/check_workspace_layout.sh
+```text
+full-parameter training, no LoRA adapter
+stereo_loss_mode = "cycle_recon"
+cycle_loss_weight = 0.5
+cycle_detach = false
+optimizer = AdamW
+lr = 5e-5
+micro_batch_size_per_gpu = 1
+gradient_accumulation_steps = 1
+recommended first aligned smoke: 512x288x81
 ```
 
 ## Repository Layout
 
 ```text
 stereopilot-lite-replica/
-  StereoPilot/                       # Inference-side StereoPilot snapshot
-    asset/                           # Small upstream images tracked
-    ckpt/                            # Placeholder for external weights
-    output/                          # Placeholder for generated inference outputs
-    sample/                          # Small upstream sample prompts/videos tracked
-    stereo_output/                   # Placeholder for SBS/anaglyph outputs
-  diffusion-pipe-stereo/             # Training-side diffusion-pipe replica
-    models/wan_stereo.py             # Stereo left-latent -> right-latent training pipeline
-    tools/prepare_stereo4d_hf_smoke.py
-    tools/wan_stereo_dataset_qa.py
-    tools/export_wan_stereo_lora.py
-    tools/export_wan_stereo_full_model.py
-    docs/wan_stereo_fullft.md
-    examples/wan_stereo_*.toml
-    examples/wan_stereo_fullft_*.toml
-  models/                            # Optional model symlink/pointer placeholder
-  data/                              # Prepared training data skeleton
-  datasets/                          # Raw download/extraction skeleton
-  runs/                              # Training output skeleton
-  stereopilot_exports/               # Export/output skeleton
-  docs/
-    reproduction_runbook.md
-    stereo4d_data_notes.md
-    workspace_layout.md
-  scripts/
-    setup_remote_env.sh
-    pre_push_safety_check.sh
-    check_workspace_layout.sh
+  StereoPilot/                 # Inference-side StereoPilot snapshot and placeholders
+  diffusion-pipe-stereo/       # FullFT training-side diffusion-pipe replica
+  data/                        # Prepared data placeholders only
+  datasets/                    # Raw/extracted data placeholders only
+  models/                      # Optional model symlink/pointer placeholders
+  runs/                        # Training output placeholders only
+  stereopilot_exports/         # Export/output placeholders only
+  docs/                        # Public-safe runbooks and workspace notes
+  scripts/                     # Safety and layout checks
 ```
 
-See `docs/workspace_layout.md` for the remote workspace map and artifact placement notes.
+A fresh clone shows the intended workspace skeleton. Large or licensed artifacts must be restored manually.
 
-## Files To Restore After Clone
+## External Artifacts To Place After Clone
 
 | Path | Put here | Required for |
 | --- | --- | --- |
-| `StereoPilot/ckpt/Wan2.1-T2V-1.3B/` | Wan2.1 T2V 1.3B base checkpoint directory | training, cache generation, LoRA export |
-| `StereoPilot/ckpt/StereoPilot.safetensors` | official StereoPilot checkpoint | optional official inference/reference shape check |
-| `data/<dataset>/left/` | prepared left-eye clips | training |
-| `data/<dataset>/right/` | prepared right-eye clips and `.txt` captions | training |
-| `datasets/stereo4d_hf_raw/` | raw/extracted Stereo4D-derived files | regenerating prepared clips |
-| `runs/<experiment>/` | DeepSpeed checkpoints and LoRA adapters | generated by training |
-| `stereopilot_exports/` | merged safetensors and inference test outputs | generated by export/inference |
+| `StereoPilot/ckpt/Wan2.1-T2V-1.3B/` | Wan2.1 T2V 1.3B base checkpoint directory | cache generation, training, export, inference |
+| `StereoPilot/ckpt/StereoPilot.safetensors` | Official StereoPilot checkpoint | official inference baseline and exporter key/shape reference |
+| `data/<dataset>/left/` | Prepared left-eye clips | training condition videos |
+| `data/<dataset>/right/` | Prepared right-eye clips plus matching `.txt` captions | training target videos and prompts |
+| `data/<dataset>/right/cache/wan_stereo/cache_512x288x81/` | Generated latent/text cache for 512 training | `--trust_cache` training |
+| `runs/<experiment>/` | DeepSpeed checkpoints | generated by training, not tracked |
+| `stereopilot_exports/` | Exported official-format safetensors and sample outputs | generated by export/inference, not tracked |
 
-The placeholders are tracked so a fresh clone shows where every external artifact belongs.
+## Dataset Format
 
-## Proven Environment
-
-The chain was smoke-tested on a single RTX 5090 32GB Linux machine with:
-
-- Ubuntu/Linux with NVIDIA driver supporting CUDA 12.8+
-- Conda environment for training/inference: Python 3.12
-- PyTorch `2.11.0+cu128`
-- DeepSpeed `0.18.4`
-- PEFT `0.19.1`
-- bitsandbytes `0.49.2`
-- a separate data-preparation Conda environment: Python 3.11 with `huggingface_hub`, `ffmpeg`, and `ffprobe`
-
-A smaller GPU can inspect and edit the code, but real Wan video training should be run on a larger GPU.
-
-## Data Format
-
-The `wan_stereo` dataset expects:
+Each stereo batch should be self-contained:
 
 ```text
-data/stereo_dataset/
+data/my_stereo_batch/
   left/
     clip_000001.mp4
     clip_000002.mp4
@@ -116,206 +81,134 @@ data/stereo_dataset/
 
 Requirements:
 
-- true stereo pairs, not ordinary 2D videos
+- true stereo pairs, not ordinary 2D video
 - matching left/right filenames
 - matching fps, frame count, and resolution
 - no hard cuts inside a training clip
-- no subtitles, watermarks, large black borders, or severe vertical disparity
-- initial smoke format: `16fps`, at least `81` frames, `512x288`
-- recommended clip export for smoke: `84` frames, because some mp4 duration estimates otherwise undercount frames
+- no hard subtitles, watermarks, large black borders, or severe vertical disparity
+- recommended training clip: `16fps`, at least `81` frames; exporting `84` frames avoids mp4 duration undercounting
+- `domain_label = "parallel"` for Stereo4D / VR180 / rendered parallel stereo
+- `domain_label = "converged"` for 3D Movie / SBS converged stereo
 
-Use `domain_label = "parallel"` for parallel/VR180/rendered stereo and `domain_label = "converged"` for converged 3D movie style.
+New 3D Movie data should be added as a new batch directory, captioned and cached separately, then mixed in `dataset.toml` through another `[[directory]]` entry. Do not append new clips into an old cached folder unless you regenerate that folder's cache.
 
-## Prepare Stereo4D-Derived Smoke Data
+## Captioning With ShareCaptioner
 
-The repository includes helpers for HuggingFace pre-rectified Stereo4D-derived left/right perspective mp4s. Treat this data as research-only unless you have separate rights.
-
-```bash
-conda create -n stereo4d_data python=3.11 -y
-conda activate stereo4d_data
-python -m pip install -U pip wheel huggingface_hub datasets ffmpeg-python tqdm
-```
-
-Download and extract the test tar files outside Git:
+The aligned chain uses ShareCaptioner-style per-clip captions instead of one generic caption.
 
 ```bash
-mkdir -p /path/to/workspace/datasets/stereo4d_hf_raw
-cd /path/to/workspace/datasets/stereo4d_hf_raw
+conda activate share4video
+cd /path/to/workspace/diffusion-pipe-stereo
 
-git lfs install
-GIT_LFS_SKIP_SMUDGE=1 git clone https://huggingface.co/datasets/KevinMathew/stereo4d-lefteye-perspective left_repo
-GIT_LFS_SKIP_SMUDGE=1 git clone https://huggingface.co/datasets/KevinMathew/stereo4d-righteye-perspective right_repo
-
-cd left_repo && git lfs pull --include="test_mp4s.tar" --exclude=""
-cd ../right_repo && git lfs pull --include="test_mp4s.tar" --exclude=""
-
-mkdir -p ../extract_left ../extract_right
-tar -xf ../left_repo/test_mp4s.tar -C ../extract_left
-tar -xf ../right_repo/test_mp4s.tar -C ../extract_right
-```
-
-Prepare 10, 50, or all usable clips:
-
-```bash
-cd /path/to/workspace/stereopilot-lite-replica/diffusion-pipe-stereo
-conda activate stereo4d_data
-
-python tools/prepare_stereo4d_hf_smoke.py \
-  --left-root /path/to/workspace/datasets/stereo4d_hf_raw/extract_left \
-  --right-root /path/to/workspace/datasets/stereo4d_hf_raw/extract_right \
-  --output-root /path/to/workspace/data/stereo4d_hf_50 \
-  --num-clips 50 \
-  --fps 16 \
-  --frames 84 \
-  --width 512 \
-  --height 288 \
+python tools/prepare_sharecaptioner_inputs.py \
+  --input-left /path/to/workspace/data/stereo4d_sharecaptioner/left \
+  --target-right /path/to/workspace/data/stereo4d_sharecaptioner/right \
+  --work-dir /path/to/workspace/caption_runs/stereo4d_sharecaptioner \
+  --frames 30 \
+  --image-width 832 \
+  --image-height 480 \
   --overwrite
+
+python tools/run_sharecaptioner_direct.py \
+  --videos-json /path/to/workspace/caption_runs/stereo4d_sharecaptioner/videos_to_describe.json \
+  --save-path /path/to/workspace/caption_runs/stereo4d_sharecaptioner/caption_outputs_direct \
+  --model-name Lin-Chen/ShareCaptioner-Video \
+  --dtype float16 \
+  --max-new-tokens 256
+
+python tools/apply_sharecaptioner_captions.py \
+  --prepared-manifest /path/to/workspace/caption_runs/stereo4d_sharecaptioner/prepared_manifest.jsonl \
+  --caption-json-dir /path/to/workspace/caption_runs/stereo4d_sharecaptioner/caption_outputs_direct \
+  --output-root /path/to/workspace/data/stereo4d_sharecaptioner_captioned \
+  --link-mode hardlink \
+  --overwrite
+
+python tools/validate_sharecaptioner_captions.py \
+  --data-root /path/to/workspace/data/stereo4d_sharecaptioner_captioned \
+  --json /path/to/workspace/caption_runs/stereo4d_sharecaptioner/sharecaptioner_qa.json
 ```
 
-For all usable clips, use a high value such as `--num-clips 999999`; the script will stop when eligible pairs are exhausted.
-
-## QA The Dataset
+## QA And Cache
 
 ```bash
 conda activate StereoPilot
-cd /path/to/workspace/stereopilot-lite-replica/diffusion-pipe-stereo
+cd /path/to/workspace/diffusion-pipe-stereo
 
 python tools/wan_stereo_dataset_qa.py \
-  --right /path/to/workspace/data/stereo4d_hf_50/right \
-  --left /path/to/workspace/data/stereo4d_hf_50/left \
+  --right /path/to/workspace/data/stereo4d_sharecaptioner_captioned/right \
+  --left /path/to/workspace/data/stereo4d_sharecaptioner_captioned/left \
   --min-frames 81 \
   --min-width 512 \
   --min-height 288 \
-  --json /path/to/workspace/runs/stereo4d_hf_50_qa.json
+  --json /path/to/workspace/runs/stereo4d_sharecaptioner_qa.json
 ```
 
-The expected smoke result is matched pairs with zero errors. Warnings should be investigated before full training.
-
-## Train Full-Parameter Wan Stereo
-
-This branch includes full-parameter configs in `diffusion-pipe-stereo/examples/wan_stereo_fullft_*.toml`. They intentionally omit the `[adapter]` block so diffusion-pipe saves full `model.safetensors` checkpoints instead of PEFT LoRA adapters.
-
-Important defaults used by the FullFT experiments:
-
-- `micro_batch_size_per_gpu = 1`
-- `gradient_accumulation_steps = 1`
-- `transformer_dtype = 'bfloat16'`
-- `blocks_to_swap = 0`
-- `AdamW8bitKahan / lr=1e-5` for early feasibility runs
-- `AdamW / lr=3e-4`, then lower cycle continuation rates for later optimizer/loss experiments
-- optional `stereo_loss_mode = 'bidirectional_recon'` or `stereo_loss_mode = 'cycle_recon'` with `cycle_loss_weight = 0.5`
-
-Example cache + train commands mirror the LoRA flow, but use a FullFT config:
+Generate cache for each participating batch and resolution. Cache is per data directory and bucket, so old batches do not need to be recached when a new batch is added.
 
 ```bash
-NCCL_P2P_DISABLE=1 NCCL_IB_DISABLE=1 deepspeed --num_gpus=1 train.py --deepspeed --config examples/wan_stereo_fullft_all_usable.toml --cache_only --regenerate_cache
-
-NCCL_P2P_DISABLE=1 NCCL_IB_DISABLE=1 deepspeed --num_gpus=1 train.py --deepspeed --config examples/wan_stereo_fullft_all_usable.toml --trust_cache
-```
-
-After training, convert a saved full model directory into official StereoPilot key format:
-
-```bash
-python tools/export_wan_stereo_full_model.py --input /path/to/workspace/runs/<fullft-run>/<run-id>/epoch1 --output /path/to/workspace/stereopilot_exports/StereoPilot_fullft.safetensors --reference /path/to/workspace/StereoPilot/ckpt/StereoPilot.safetensors --save-dtype reference
-```
-
-See `diffusion-pipe-stereo/docs/wan_stereo_fullft.md` for the FullFT-specific notes.
-
-## Train Wan Stereo LoRA
-
-Edit the selected TOML first:
-
-```text
-diffusion-pipe-stereo/examples/wan_stereo_stereo4d_hf_50.toml
-diffusion-pipe-stereo/examples/wan_stereo_dataset.stereo4d_hf_50.toml
-```
-
-Set absolute paths for:
-
-- `ckpt_path`
-- `output_dir`
-- dataset `path`
-- dataset `control_path`
-
-Cache latents/text first:
-
-```bash
-conda activate StereoPilot
-cd /path/to/workspace/stereopilot-lite-replica/diffusion-pipe-stereo
-
-NCCL_P2P_DISABLE=1 NCCL_IB_DISABLE=1 \
-deepspeed --num_gpus=1 train.py --deepspeed \
-  --config examples/wan_stereo_stereo4d_hf_50.toml \
+NCCL_P2P_DISABLE=1 NCCL_IB_DISABLE=1 deepspeed --num_gpus=1 train.py --deepspeed \
+  --config examples/wan_stereo_fullft_mixed_512_fullcycle_from_base.toml \
   --cache_only --regenerate_cache
 ```
 
-Run training:
+## Mixed-Domain FullFT Training
+
+Edit `examples/wan_stereo_dataset.mixed_512_sharecaptioner_3dmovie.toml` so the paths point to your prepared batches, then run:
 
 ```bash
-NCCL_P2P_DISABLE=1 NCCL_IB_DISABLE=1 \
-deepspeed --num_gpus=1 train.py --deepspeed \
-  --config examples/wan_stereo_stereo4d_hf_50.toml \
+NCCL_P2P_DISABLE=1 NCCL_IB_DISABLE=1 deepspeed --num_gpus=1 train.py --deepspeed \
+  --config examples/wan_stereo_fullft_mixed_512_fullcycle_from_base.toml \
   --trust_cache
 ```
 
-The smoke acceptance criterion is that DeepSpeed reaches at least one training step and writes an adapter checkpoint under `output_dir`.
+The representative aligned smoke run used:
 
-## Merge LoRA To StereoPilot Format
+```text
+size_buckets = [[512, 288, 81]]
+Stereo4D ShareCaptioner batch: domain_label = "parallel"
+3D Movie ShareCaptioner batch: domain_label = "converged"
+max_steps = 6000
+```
 
-The training checkpoint is a PEFT LoRA adapter. The StereoPilot inference code expects a full transformer `state_dict`. Use the exporter to merge:
+## Export And Inference Smoke
+
+Export a saved full model checkpoint into official StereoPilot key format:
 
 ```bash
-python tools/export_wan_stereo_lora.py \
-  --base /path/to/workspace/StereoPilot/ckpt/Wan2.1-T2V-1.3B \
-  --adapter /path/to/workspace/runs/wan_stereo_1_3b_stereo4d_hf_50/YOUR_RUN/epoch1 \
-  --output /path/to/workspace/stereopilot_exports/StereoPilot_merged_stereo4d_hf_50.safetensors \
+python tools/export_wan_stereo_full_model.py \
+  --input /path/to/workspace/runs/<run>/<run-id>/step6000 \
+  --output /path/to/workspace/stereopilot_exports/StereoPilot_fullft_mixed_512_step6000.safetensors \
   --reference /path/to/workspace/StereoPilot/ckpt/StereoPilot.safetensors \
-  --save-dtype reference \
-  --overwrite
+  --save-dtype reference
 ```
 
-The exporter removes LoRA-specific keys and writes `parall_embedding` and `converge_embedding` keys compatible with the StereoPilot loader.
-
-## Inference Smoke Test
-
-Create a separate inference TOML outside the tracked default config, pointing to the merged safetensors:
-
-```toml
-[model]
-path = "/path/to/workspace/stereopilot_exports/StereoPilot_merged_stereo4d_hf_50.safetensors"
-```
-
-Run the inference snapshot:
+Then create an inference TOML pointing to the exported safetensors and run official inference:
 
 ```bash
-cd /path/to/workspace/stereopilot-lite-replica/StereoPilot
-conda activate StereoPilot
-
+cd /path/to/workspace/StereoPilot
 CUDA_VISIBLE_DEVICES=0 python sample.py \
-  --config /path/to/workspace/stereopilot_exports/infer_merged_stereo4d_hf_50.toml \
+  --config /path/to/workspace/stereopilot_exports/infer_fullft_mixed_512.toml \
   --input ./sample/sample1.mp4 \
-  --output_folder /path/to/workspace/stereopilot_exports/stereo4d_hf_50_output \
+  --output_folder /path/to/workspace/stereopilot_exports/mixed_512_sample_output \
   --device cuda:0
 ```
 
-## Proven Smoke Chain
+A successful export reports zero missing, extra, and shape-mismatched keys.
 
-The end-to-end chain has been validated with real Stereo4D-derived left/right clips:
+## Public Safety
 
-- paired clip preparation
-- dataset QA
-- latent/text cache generation
-- DeepSpeed training smoke
-- LoRA adapter export into full StereoPilot-style safetensors
-- official StereoPilot inference loader smoke test
+Before pushing changes, run:
 
-This validates code compatibility and workflow wiring. It does not claim the learned model quality matches the official StereoPilot release.
+```bash
+bash scripts/pre_push_safety_check.sh
+bash scripts/check_workspace_layout.sh
+```
 
-## License And Data Notice
+This repository intentionally excludes weights, datasets, caches, checkpoints, generated videos, captions frames, and machine-specific paths.
 
-See `LICENSE_NOTES.md`. In short:
+## Upstream And License Notes
 
-- Upstream StereoPilot code is MIT.
-- Upstream diffusion-pipe is GPL-3.0; modifications in `diffusion-pipe-stereo/` should be treated as GPL-derived.
-- Wan model weights have their own license and are not included.
-- Stereo4D-derived HuggingFace data is not included and should be treated as non-commercial research data unless you have separate rights.
+- StereoPilot upstream code is MIT; this repository is not an official StereoPilot release.
+- diffusion-pipe is GPL-3.0; modifications under `diffusion-pipe-stereo/` should be treated as GPL-derived.
+- Wan2.1, official StereoPilot weights, ShareCaptioner-Video, and any datasets must be used under their own licenses.
+- HF pre-rectified Stereo4D-derived data should be treated as research-only unless separate rights are obtained.

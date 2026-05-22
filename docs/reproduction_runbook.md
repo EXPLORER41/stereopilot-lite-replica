@@ -1,203 +1,79 @@
-# Reproduction Runbook
+# Reproduction Runbook: Aligned FullFT Chain
 
-This runbook uses placeholder paths. Replace them with your own machine paths and keep datasets, weights, caches, and outputs outside Git.
+This runbook uses placeholder paths. Replace `/path/to/workspace` with your clone/workspace path.
 
-## 1. Workspace Layout
-
-```text
-/path/to/workspace/
-  stereopilot-lite-replica/
-    StereoPilot/
-    diffusion-pipe-stereo/
-  weights/
-    Wan2.1-T2V-1.3B/
-    StereoPilot.safetensors
-  datasets/
-    stereo4d_hf_raw/
-  data/
-    stereo4d_hf_50/
-  runs/
-  stereopilot_exports/
-```
-
-## 2. Training Environment
+## 1. Environment
 
 ```bash
 conda create -n StereoPilot python=3.12 -y
 conda activate StereoPilot
 python -m pip install -U pip wheel ninja
 pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128
-cd /path/to/workspace/stereopilot-lite-replica/diffusion-pipe-stereo
+cd /path/to/workspace/diffusion-pipe-stereo
 pip install -r requirements.txt
 ```
 
-Smoke-tested versions included PyTorch `2.11.0+cu128`, DeepSpeed `0.18.4`, PEFT `0.19.1`, and bitsandbytes `0.49.2` on an RTX 5090 32GB Linux machine.
+Create a separate captioning environment for ShareCaptioner if needed.
 
-## 3. Data Preparation Environment
+## 2. Restore Weights
 
-```bash
-conda create -n stereo4d_data python=3.11 -y
-conda activate stereo4d_data
-python -m pip install -U pip wheel huggingface_hub datasets ffmpeg-python tqdm
-```
-
-Make sure `ffmpeg` and `ffprobe` are on `PATH`.
-
-## 4. Download Stereo4D-Derived Test Tar Files
-
-```bash
-mkdir -p /path/to/workspace/datasets/stereo4d_hf_raw
-cd /path/to/workspace/datasets/stereo4d_hf_raw
-
-git lfs install
-GIT_LFS_SKIP_SMUDGE=1 git clone https://huggingface.co/datasets/KevinMathew/stereo4d-lefteye-perspective left_repo
-GIT_LFS_SKIP_SMUDGE=1 git clone https://huggingface.co/datasets/KevinMathew/stereo4d-righteye-perspective right_repo
-
-cd left_repo && git lfs pull --include="test_mp4s.tar" --exclude=""
-cd ../right_repo && git lfs pull --include="test_mp4s.tar" --exclude=""
-
-mkdir -p ../extract_left ../extract_right
-tar -xf ../left_repo/test_mp4s.tar -C ../extract_left
-tar -xf ../right_repo/test_mp4s.tar -C ../extract_right
-```
-
-These tar files are not part of this repository.
-
-## 5. Prepare Clips
-
-```bash
-conda activate stereo4d_data
-cd /path/to/workspace/stereopilot-lite-replica/diffusion-pipe-stereo
-
-python tools/prepare_stereo4d_hf_smoke.py \
-  --left-root /path/to/workspace/datasets/stereo4d_hf_raw/extract_left \
-  --right-root /path/to/workspace/datasets/stereo4d_hf_raw/extract_right \
-  --output-root /path/to/workspace/data/stereo4d_hf_50 \
-  --num-clips 50 \
-  --fps 16 \
-  --frames 84 \
-  --width 512 \
-  --height 288 \
-  --overwrite
-```
-
-The script writes:
+Place external weights manually:
 
 ```text
-/path/to/workspace/data/stereo4d_hf_50/
-  left/clip_000001.mp4
-  right/clip_000001.mp4
-  right/clip_000001.txt
-  manifest.jsonl
+/path/to/workspace/StereoPilot/ckpt/Wan2.1-T2V-1.3B/
+/path/to/workspace/StereoPilot/ckpt/StereoPilot.safetensors
 ```
 
-## 6. QA Dataset
+## 3. Prepare Captioned Stereo Batches
 
-```bash
-conda activate StereoPilot
-cd /path/to/workspace/stereopilot-lite-replica/diffusion-pipe-stereo
+Use true left/right stereo clips. Put left-eye videos in `left/`; put right-eye videos and matching `.txt` captions in `right/`. Use `domain_label = "parallel"` for Stereo4D-style data and `domain_label = "converged"` for 3D Movie/SBS-style data.
 
-python tools/wan_stereo_dataset_qa.py \
-  --right /path/to/workspace/data/stereo4d_hf_50/right \
-  --left /path/to/workspace/data/stereo4d_hf_50/left \
-  --min-frames 81 \
-  --min-width 512 \
-  --min-height 288 \
-  --json /path/to/workspace/runs/stereo4d_hf_50_qa.json
-```
-
-Expected smoke output: matched pairs, no missing files, no errors.
-
-## 7. Configure Training
-
-Use one of the included configs, for example:
+For new 3D Movie data, create a new batch folder each time:
 
 ```text
-diffusion-pipe-stereo/examples/wan_stereo_stereo4d_hf_50.toml
-diffusion-pipe-stereo/examples/wan_stereo_dataset.stereo4d_hf_50.toml
+data/3dmovie_sbs_batch002_832x480_sharecaptioner_84f/
+  left/
+  right/
 ```
 
-Set absolute paths for:
+Generate captions from left-eye clips with the ShareCaptioner tools, validate them, then cache that batch separately.
 
-```toml
-ckpt_path = "/path/to/workspace/weights/Wan2.1-T2V-1.3B"
-output_dir = "/path/to/workspace/runs/wan_stereo_1_3b_stereo4d_hf_50"
-dataset = "examples/wan_stereo_dataset.stereo4d_hf_50.toml"
-```
+## 4. Build 512 Cache Per Batch
 
-And in the dataset config:
-
-```toml
-path = "/path/to/workspace/data/stereo4d_hf_50/right"
-control_path = "/path/to/workspace/data/stereo4d_hf_50/left"
-size_buckets = [[512, 288, 81]]
-domain_label = "parallel"
-```
-
-## 8. Cache Latents And Text
+Update `examples/wan_stereo_dataset.mixed_512_sharecaptioner_3dmovie.toml` to include every batch you want to train on. Then run cache generation for the relevant config:
 
 ```bash
-conda activate StereoPilot
-cd /path/to/workspace/stereopilot-lite-replica/diffusion-pipe-stereo
-
-NCCL_P2P_DISABLE=1 NCCL_IB_DISABLE=1 \
-deepspeed --num_gpus=1 train.py --deepspeed \
-  --config examples/wan_stereo_stereo4d_hf_50.toml \
+NCCL_P2P_DISABLE=1 NCCL_IB_DISABLE=1 deepspeed --num_gpus=1 train.py --deepspeed \
+  --config examples/wan_stereo_fullft_mixed_512_fullcycle_from_base.toml \
   --cache_only --regenerate_cache
 ```
 
-## 9. Train
+Cache is per directory and bucket, for example:
+
+```text
+right/cache/wan_stereo/cache_512x288x81/
+```
+
+If a new batch is added as a new directory, old batches do not need to be recached.
+
+## 5. Train FullFT Mixed-Domain Cycle Model
 
 ```bash
-NCCL_P2P_DISABLE=1 NCCL_IB_DISABLE=1 \
-deepspeed --num_gpus=1 train.py --deepspeed \
-  --config examples/wan_stereo_stereo4d_hf_50.toml \
+NCCL_P2P_DISABLE=1 NCCL_IB_DISABLE=1 deepspeed --num_gpus=1 train.py --deepspeed \
+  --config examples/wan_stereo_fullft_mixed_512_fullcycle_from_base.toml \
   --trust_cache
 ```
 
-The training output should include a PEFT adapter directory such as:
+Recommended first aligned smoke: `512x288x81`, `AdamW`, `lr=5e-5`, `cycle_detach=false`, `max_steps=6000`.
 
-```text
-/path/to/workspace/runs/wan_stereo_1_3b_stereo4d_hf_50/YOUR_RUN/epoch1/adapter_model.safetensors
-```
-
-## 10. Export To StereoPilot-Compatible Weights
+## 6. Export And Smoke Inference
 
 ```bash
-python tools/export_wan_stereo_lora.py \
-  --base /path/to/workspace/weights/Wan2.1-T2V-1.3B \
-  --adapter /path/to/workspace/runs/wan_stereo_1_3b_stereo4d_hf_50/YOUR_RUN/epoch1 \
-  --output /path/to/workspace/stereopilot_exports/StereoPilot_merged_stereo4d_hf_50.safetensors \
-  --reference /path/to/workspace/weights/StereoPilot.safetensors \
-  --save-dtype reference \
-  --overwrite
+python tools/export_wan_stereo_full_model.py \
+  --input /path/to/workspace/runs/<run>/<run-id>/step6000 \
+  --output /path/to/workspace/stereopilot_exports/StereoPilot_fullft_mixed_512_step6000.safetensors \
+  --reference /path/to/workspace/StereoPilot/ckpt/StereoPilot.safetensors \
+  --save-dtype reference
 ```
 
-This produces a full `state_dict` that follows the key style expected by `StereoPilot/models/StereoPilot.py`.
-
-## 11. Inference Smoke Test
-
-Create an inference TOML outside Git, pointing to the merged safetensors. Then run:
-
-```bash
-cd /path/to/workspace/stereopilot-lite-replica/StereoPilot
-conda activate StereoPilot
-
-CUDA_VISIBLE_DEVICES=0 python sample.py \
-  --config /path/to/workspace/stereopilot_exports/infer_merged_stereo4d_hf_50.toml \
-  --input ./sample/sample1.mp4 \
-  --output_folder /path/to/workspace/stereopilot_exports/stereo4d_hf_50_output \
-  --device cuda:0
-```
-
-## 12. What A Successful Smoke Run Means
-
-A successful run proves that:
-
-- the paired stereo dataset format is accepted
-- the VAE/text cache path works
-- DeepSpeed can execute training
-- the adapter can be merged into a full StereoPilot-style checkpoint
-- the official inference loader can load the merged checkpoint
-
-It does not prove official-quality results. That requires much larger, cleaner, properly licensed stereo data and longer experiments.
+Run `StereoPilot/sample.py` with a TOML whose `transformer_path` points to the exported safetensors.

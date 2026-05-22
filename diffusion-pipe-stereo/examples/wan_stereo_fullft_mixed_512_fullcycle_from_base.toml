@@ -1,0 +1,50 @@
+# Public template: replace /path/to/workspace with your actual workspace path.
+# This is a clean full-parameter run from Wan2.1 base, not a LoRA adapter run.
+
+output_dir = '/path/to/workspace/runs/wan_stereo_fullft_mixed_512_fullcycle_from_base'
+dataset = '/path/to/workspace/diffusion-pipe-stereo/examples/wan_stereo_dataset.mixed_512_sharecaptioner_3dmovie.toml'
+
+resume_from_checkpoint = false
+epochs = 1000
+max_steps = 6000
+micro_batch_size_per_gpu = 1
+pipeline_stages = 1
+gradient_accumulation_steps = 1
+gradient_clipping = 1
+warmup_steps = 0
+
+eval_every_n_epochs = 0
+eval_before_first_step = false
+save_every_n_steps = 1000
+checkpoint_every_n_minutes = 120
+activation_checkpointing = 'unsloth'
+partition_method = 'parameters'
+save_dtype = 'bfloat16'
+caching_batch_size = 1
+steps_per_print = 50
+video_clip_mode = 'single_beginning'
+blocks_to_swap = 0
+
+[model]
+type = 'wan_stereo'
+ckpt_path = '/path/to/workspace/StereoPilot/ckpt/Wan2.1-T2V-1.3B'
+dtype = 'bfloat16'
+transformer_dtype = 'bfloat16'
+stereo_timestep = 1.0
+domain_label = 'parallel'
+stereo_loss_mode = 'cycle_recon'
+cycle_loss_weight = 0.5
+cycle_detach = false
+
+[optimizer]
+type = 'AdamW'
+lr = 5e-5
+betas = [0.9, 0.99]
+weight_decay = 0.01
+eps = 1e-8
+
+[monitoring]
+enable_wandb = false
+wandb_api_key = ''
+wandb_tracker_name = ''
+wandb_run_name = ''

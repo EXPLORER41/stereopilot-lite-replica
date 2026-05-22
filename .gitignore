@@ -122,3 +122,15 @@ skipped.jsonl
 # Do not track unrelated upstream submodule checkpoint placeholders.
 diffusion-pipe-stereo/submodules/*/checkpoints/**
 diffusion-pipe-stereo/submodules/**/checkpoints/**
+
+# FullFT public branch extra safety
+caption_runs/**
+**/caption_runs/**
+**/checkpoints/**
+**/checkpoint/**
+**/assets/*.png
+**/assets/*.jpg
+**/assets/*.jpeg
+!StereoPilot/asset/*.png
+!StereoPilot/asset/*.jpg
+!StereoPilot/asset/*.jpeg

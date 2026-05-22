@@ -1,0 +1,25 @@
+# Public template: replace /path/to/workspace with your actual workspace path.
+# Cache bucket expected for each directory:
+#   right/cache/wan_stereo/cache_512x288x81
+
+size_buckets = [[512, 288, 81]]
+num_repeats = 1
+
+[[directory]]
+path = '/path/to/workspace/data/stereo4d_hf_all_usable_832x480_sharecaptioner/right'
+control_path = '/path/to/workspace/data/stereo4d_hf_all_usable_832x480_sharecaptioner/left'
+domain_label = 'parallel'
+num_repeats = 1
+
+[[directory]]
+path = '/path/to/workspace/data/3dmovie_sbs_batch001_832x480_sharecaptioner_84f/right'
+control_path = '/path/to/workspace/data/3dmovie_sbs_batch001_832x480_sharecaptioner_84f/left'
+domain_label = 'converged'
+num_repeats = 1
+
+# Add future 3D Movie batches as separate converged directories.
+# [[directory]]
+# path = '/path/to/workspace/data/3dmovie_sbs_batch002_832x480_sharecaptioner_84f/right'
+# control_path = '/path/to/workspace/data/3dmovie_sbs_batch002_832x480_sharecaptioner_84f/left'
+# domain_label = 'converged'
+# num_repeats = 1

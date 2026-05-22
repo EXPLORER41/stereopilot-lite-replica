@@ -4,7 +4,7 @@ set -eo pipefail
 source /opt/miniconda3/etc/profile.d/conda.sh
 conda activate StereoPilot
 
-REPO=/path/to/workspace/diffusion-pipe-stereo
+REPO=/path/to/workspace/diffusion-pipe-stereo-fullft
 CHECK_DIR=/path/to/workspace/runs/fullft_checks
 EXPORT_DIR=/path/to/workspace/stereopilot_exports/fullft
 DATA_ROOT=/path/to/workspace/data/stereo4d_hf_all_usable
