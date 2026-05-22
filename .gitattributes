@@ -1,0 +1,5 @@
+# Keep executable scripts usable from Windows clones.
+*.sh text eol=lf
+scripts/* text eol=lf
+*.py text eol=lf
+*.toml text eol=lf
