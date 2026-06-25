@@ -81,6 +81,41 @@ def seed_from_hash(item):
     return int(hashlib.md5(str.encode(str(item))).hexdigest(), 16) % int(1e9)
 
 
+def normalize_manifest_path(path):
+    return str(Path(path).expanduser().resolve())
+
+
+def load_sample_manifest(path):
+    path = Path(path)
+    right_paths = set()
+    stems = set()
+    with path.open('r', encoding='utf-8') as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            record = json.loads(line)
+            right_path = record.get('right_path') or record.get('path') or record.get('image_path')
+            if right_path:
+                right_paths.add(normalize_manifest_path(right_path))
+                stems.add(Path(right_path).stem)
+            elif stem := record.get('stem'):
+                stems.add(stem)
+    if not right_paths and not stems:
+        raise ValueError(f'sample_manifest {path} did not contain any usable right_path/path/image_path/stem entries')
+    return {'right_paths': right_paths, 'stems': stems}
+
+
+def sample_manifest_fingerprint(path):
+    path = Path(path)
+    h = hashlib.sha256()
+    h.update(str(path).encode('utf-8'))
+    with path.open('rb') as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b''):
+            h.update(chunk)
+    return h.hexdigest()[:16]
+
+
 def _map_and_cache(dataset, map_fn, cache_dir, cache_file_prefix='', new_fingerprint_args=None, regenerate_cache=False, caching_batch_size=1):
     new_fingerprint_args = [] if new_fingerprint_args is None else new_fingerprint_args
     new_fingerprint_args.append(dataset._fingerprint)
@@ -226,6 +261,8 @@ class SizeBucketDataset:
         self.text_embedding_datasets = []
         self.uncond_text_embeddings = []
         self.num_repeats = self.directory_config['num_repeats']
+        self.sample_manifest_path = self.directory_config.get('sample_manifest')
+        self.sample_manifest = load_sample_manifest(self.sample_manifest_path) if self.sample_manifest_path else None
         self.shuffle_skip = max(directory_config.get('cache_shuffle_num', 0), 1) # Should be provided in DirectoryDataset
         if self.num_repeats <= 0:
             raise ValueError(f'num_repeats must be >0, was {self.num_repeats}')
@@ -242,7 +279,11 @@ class SizeBucketDataset:
         )
         assert len(self.latent_dataset) == len(self.metadata_dataset)
 
-        iteration_order_cache_dir = self.cache_dir / 'iteration_order'
+        if self.sample_manifest_path:
+            manifest_fp = sample_manifest_fingerprint(self.sample_manifest_path)
+            iteration_order_cache_dir = self.cache_dir / f'iteration_order_subset_{manifest_fp}'
+        else:
+            iteration_order_cache_dir = self.cache_dir / 'iteration_order'
 
         if regenerate_cache or not iteration_order_cache_dir.exists() or not trust_cache:
             print('Building iteration order')
@@ -284,6 +325,32 @@ class SizeBucketDataset:
                     for i, caption in enumerate(captions):
                         iteration_order_list.append((image_spec, latents_idx, caption, i))
                 shuffle_with_seed(iteration_order_list, 42)
+
+            if self.sample_manifest:
+                right_paths = self.sample_manifest['right_paths']
+                stems = self.sample_manifest['stems']
+
+                def keep_manifest_entry(item):
+                    image_spec = item[0]
+                    image_path = Path(image_spec[1])
+                    if right_paths:
+                        return normalize_manifest_path(image_path) in right_paths
+                    return image_path.stem in stems
+
+                before_count = len(iteration_order_list)
+                iteration_order_list = [item for item in iteration_order_list if keep_manifest_entry(item)]
+                selected_specs = {tuple(item[0]) for item in iteration_order_list}
+                print(
+                    f"sample_manifest={self.sample_manifest_path} "
+                    f"kept_entries={len(iteration_order_list)} "
+                    f"unique_media={len(selected_specs)} "
+                    f"from_entries={before_count}"
+                )
+                if len(iteration_order_list) == 0:
+                    raise RuntimeError(
+                        f"sample_manifest {self.sample_manifest_path} selected no media for directory {self.path}. "
+                        "Check that manifest right_path values match this directory."
+                    )
 
             iteration_order_dict = defaultdict(list)
             for image_spec, latents_idx, caption, caption_number in iteration_order_list:

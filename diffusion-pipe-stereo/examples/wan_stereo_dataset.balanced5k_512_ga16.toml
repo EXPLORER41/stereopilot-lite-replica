@@ -1,0 +1,23 @@
+size_buckets = [[512, 288, 81]]
+num_repeats = 1
+
+[[directory]]
+path = '/path/to/workspace/data/stereo4d_hf_all_usable_832x480_sharecaptioner/right'
+control_path = '/path/to/workspace/data/stereo4d_hf_all_usable_832x480_sharecaptioner/left'
+domain_label = 'parallel'
+num_repeats = 1
+sample_manifest = '/path/to/workspace/subsets/stereo4d_5k_seed20260617.jsonl'
+
+[[directory]]
+path = '/path/to/workspace/data/3dmovie_batch_a_832x480_sharecaptioner_84f/right'
+control_path = '/path/to/workspace/data/3dmovie_batch_a_832x480_sharecaptioner_84f/left'
+domain_label = 'converged'
+num_repeats = 1
+sample_manifest = '/path/to/workspace/subsets/3dmovie_5k_seed20260617.jsonl'
+
+[[directory]]
+path = '/path/to/workspace/data/3dmovie_batch_b_832x480_sharecaptioner_84f/right'
+control_path = '/path/to/workspace/data/3dmovie_batch_b_832x480_sharecaptioner_84f/left'
+domain_label = 'converged'
+num_repeats = 1
+sample_manifest = '/path/to/workspace/subsets/3dmovie_5k_seed20260617.jsonl'
