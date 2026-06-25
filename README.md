@@ -5,7 +5,7 @@
 
 中文说明请见 [README.zh-CN.md](README.zh-CN.md).
 
-This branch, `FullFT-InferAccel`, is a public-safe research framework for StereoPilot-lite. It combines the latest full-parameter training replication pipeline with the latest inference acceleration tooling.
+This branch, `FullFT-InferAccel-v3`, is a public-safe research framework for StereoPilot-lite. It combines the latest full-parameter training replication pipeline with the latest inference acceleration tooling.
 
 The repository contains code, configuration templates, runbooks, and placeholder directories only. It does **not** include model weights, prepared datasets, caches, checkpoints, exported safetensors, raw movies, or generated videos.
 

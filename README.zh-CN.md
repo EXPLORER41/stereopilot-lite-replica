@@ -3,7 +3,7 @@
 > **版本状态：** 这个分支是 **v3 / 当前推荐版本**。组内同学如果要复现最新训练链路和推理加速链路，建议从这个分支开始。
 
 
-这个分支是 `FullFT-InferAccel`，用于公开整理当前最新的 StereoPilot-lite 研究框架。它包含两条主线：
+这个分支是 `FullFT-InferAccel-v3`，用于公开整理当前最新的 StereoPilot-lite 研究框架。它包含两条主线：
 
 1. **Training replicate**：复刻并扩展 StereoPilot 的 full-parameter 训练链路。
 2. **Inference acceleration**：在官方 StereoPilot 推理框架上探索推理加速，重点包括 SageAttention 和 Wan VAE 加速。
