@@ -1,5 +1,8 @@
 # StereoPilot-lite Replica: FullFT + Inference Acceleration
 
+> **Version status:** This branch is **v3 / current recommended release**. It is the preferred entry point for group members who want to reproduce the latest training pipeline and inference acceleration workflow.
+
+
 中文说明请见 [README.zh-CN.md](README.zh-CN.md).
 
 This branch, `FullFT-InferAccel`, is a public-safe research framework for StereoPilot-lite. It combines the latest full-parameter training replication pipeline with the latest inference acceleration tooling.

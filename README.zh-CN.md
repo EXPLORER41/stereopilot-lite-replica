@@ -1,5 +1,8 @@
 # StereoPilot-lite Replica：FullFT 训练复刻 + 推理加速
 
+> **版本状态：** 这个分支是 **v3 / 当前推荐版本**。组内同学如果要复现最新训练链路和推理加速链路，建议从这个分支开始。
+
+
 这个分支是 `FullFT-InferAccel`，用于公开整理当前最新的 StereoPilot-lite 研究框架。它包含两条主线：
 
 1. **Training replicate**：复刻并扩展 StereoPilot 的 full-parameter 训练链路。
