@@ -1,39 +1,149 @@
 # StereoPilot-lite Replica: FullFT + Inference Acceleration
 
-中文版说明请见 [README.zh-CN.md](README.zh-CN.md).
+中文说明请见 [README.zh-CN.md](README.zh-CN.md).
 
-This branch contains a public-safe research framework for reproducing a full-parameter StereoPilot-style training pipeline and evaluating inference acceleration ideas. It intentionally excludes model weights, prepared datasets, caches, checkpoints, generated videos, and experiment outputs.
+This branch, `FullFT-InferAccel`, is a public-safe research framework for StereoPilot-lite. It combines the latest full-parameter training replication pipeline with the latest inference acceleration tooling.
 
-## What is included
+The repository contains code, configuration templates, runbooks, and placeholder directories only. It does **not** include model weights, prepared datasets, caches, checkpoints, exported safetensors, raw movies, or generated videos.
 
-- `diffusion-pipe-stereo/`: full-parameter Wan/StereoPilot training code, mixed-domain stereo loss, ShareCaptioner caption preparation, fixed-seed subset manifests, cache generation, QA, and official-format exporter.
-- `StereoPilot/`: public inference skeleton. Download external checkpoints into `StereoPilot/ckpt/` before running inference.
-- `inference_accel/`: overlay tools for native/SageAttention benchmarking, BF16 VAE, `channels_last_3d`, VAE encoder/decoder `torch.compile`, VAE profiling, and multi-sample quality checks.
-- `docs/`: runbooks for data layout, training replication, model/data placement, and inference acceleration.
+## Repository Layout
 
-## External artifacts to provide yourself
+| Path | Purpose |
+|---|---|
+| `StereoPilot/` | Public StereoPilot inference skeleton, including `sample.py`, `models/`, `toml/`, `utils/`, and small official sample inputs. Download checkpoints into `StereoPilot/ckpt/` before inference. |
+| `diffusion-pipe-stereo/` | Main full-parameter training replicate code. Includes Wan/StereoPilot training, `cycle_recon` loss, ShareCaptioner caption tools, fixed-seed subset manifests, QA, cache generation, and official-format exporter. |
+| `inference_accel/` | Inference acceleration overlay. Includes SageAttention backend patching, BF16 VAE, `channels_last_3d`, VAE encoder/decoder `torch.compile`, stage profiling, and multi-sample quality evaluation. |
+| `docs/` | Runbooks and notes for training replication, inference acceleration, data layout, model/data placement, and experiment conclusions. |
+| `data/` | Placeholder for prepared training datasets. Real `left/*.mp4`, `right/*.mp4`, captions, and caches are not committed. |
+| `datasets/` | Placeholder for raw or externally downloaded datasets. Raw data is not committed. |
+| `models/` | Placeholder notes for external model assets. Real weights are not committed. |
+| `runs/` | Placeholder for training outputs. Real logs, checkpoints, and DeepSpeed states are not committed. |
+| `stereopilot_exports/` | Placeholder for exported official-format safetensors and inference outputs. Real exports are not committed. |
+| `scripts/` | Repository safety and layout checks. Use these before committing or pushing. |
 
-Place checkpoints here:
+## External Artifacts Required
+
+Download or prepare the external checkpoints yourself:
 
 ```text
 StereoPilot/ckpt/Wan2.1-T2V-1.3B/
 StereoPilot/ckpt/StereoPilot.safetensors
 ```
 
-Prepared training data should follow:
+Prepared training data should follow this layout:
 
 ```text
 data/<dataset_name>/
-  left/*.mp4
-  right/*.mp4
-  right/*.txt
-  right/cache/wan_stereo/cache_512x288x81/
+  left/
+    clip_000001.mp4
+  right/
+    clip_000001.mp4
+    clip_000001.txt
+    cache/wan_stereo/cache_512x288x81/
 ```
 
-Stereo4D directories use `domain_label = 'parallel'`; 3D Movie directories use `domain_label = 'converged'`.
+Use `domain_label = 'parallel'` for Stereo4D-derived data and `domain_label = 'converged'` for 3D Movie data. Captions live beside the right-eye videos as `right/*.txt`. Dataset batches can be captioned and cached independently, then mixed through multiple `[[directory]]` entries in the dataset TOML.
 
-## Start here
+## Training Replicate
 
-- Training replicate: `docs/training_replicate_runbook.md`
-- Inference acceleration: `docs/inference_acceleration_runbook.md`
-- Data and checkpoint layout: `docs/data_layout.md`, `docs/model_and_data_downloads.md`
+The current training replicate targets a full-parameter StereoPilot-style pipeline rather than LoRA. It includes:
+
+- ShareCaptioner-based video captions.
+- Stereo4D parallel + 3D Movie converged mixed-domain training.
+- `stereo_loss_mode = 'cycle_recon'`.
+- `cycle_loss_weight = 0.5`.
+- `cycle_detach = false`.
+- Fixed-seed `sample_manifest` filtering for reproducible balanced subsets.
+- Balanced 5000 Stereo4D + 5000 3D Movie training.
+- `gradient_accumulation_steps = 16`, giving effective batch size 16 on one GPU.
+- 10 epochs, with checkpoints saved every 2 epochs.
+- Export to official StereoPilot-compatible safetensors.
+
+Start with:
+
+```text
+docs/training_replicate_runbook.md
+docs/data_layout.md
+docs/model_and_data_downloads.md
+```
+
+Key example configs:
+
+```text
+diffusion-pipe-stereo/examples/wan_stereo_dataset.balanced5k_512_ga16.toml
+diffusion-pipe-stereo/examples/wan_stereo_fullft_balanced5k_512_ga16_10epoch.toml
+```
+
+## Inference Acceleration
+
+The current practical acceleration path is:
+
+```text
+SageAttention + BF16 VAE + channels_last_3d + torch.compile(encoder_decoder)
+```
+
+The inference overlay supports comparisons among:
+
+- Original native StereoPilot inference.
+- SageAttention-only transformer acceleration.
+- BF16 Wan VAE.
+- BF16 Wan VAE + `channels_last_3d`.
+- BF16 Wan VAE + `channels_last_3d` + VAE encoder/decoder compile.
+
+The evaluation tools record:
+
+- Stage timing: preprocess, VAE encode, text encode, transformer forward, VAE decode, save video.
+- End-to-end latency.
+- Peak VRAM.
+- Optimized-vs-original output fidelity as an acceleration guardrail.
+- Output-vs-GT metrics when a right-eye ground truth video is available.
+- Multi-sample manifests and summaries.
+
+Start with:
+
+```text
+docs/inference_acceleration_runbook.md
+docs/attention_and_vae_accel_notes.md
+```
+
+Key tools:
+
+```text
+inference_accel/tools/attention_backend_patch.py
+inference_accel/tools/benchmark_inference_vae_dtype.py
+inference_accel/tools/run_vae_accel_multisample_eval.py
+inference_accel/tools/compare_video_outputs.py
+inference_accel/tools/profile_stereopilot_inference.py
+inference_accel/tools/profile_wan_vae_internal.py
+```
+
+## What Is Not Included
+
+The following artifacts are intentionally excluded from Git:
+
+```text
+*.safetensors
+*.pt / *.pth / *.ckpt
+training videos (*.mp4 / *.mkv)
+cache/
+runs/
+caption_runs/
+accel_outputs/
+real files under stereopilot_exports/
+raw movie files
+prepared datasets
+DeepSpeed global_step*
+```
+
+This keeps the repository lightweight, public-safe, and reproducible. To run experiments, prepare the external assets according to the docs and generate caches locally.
+
+## Safety Checks
+
+Before committing or pushing, run:
+
+```bash
+bash scripts/pre_push_safety_check.sh
+bash scripts/check_workspace_layout.sh
+```
+
+These scripts check for accidental weights, videos, caches, runs, large files, local paths, and missing essential files.
