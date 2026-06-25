@@ -1,5 +1,6 @@
-output_dir = '/path/to/workspace/runs/wan_stereo_fullft_balanced5k_ga16_10epoch_from_base'
-dataset = '/path/to/workspace/diffusion-pipe-stereo/examples/wan_stereo_dataset.balanced5k_512_ga16.toml'
+# Fast low-cost 512 variant. The public default is the 832 config.
+output_dir = '/path/to/workspace/runs/wan_stereo_fullft_balanced5k_512_ga16_10epoch_from_base'
+dataset = '/path/to/workspace/local_configs/wan_stereo_dataset.balanced5k_512_ga16.toml'
 
 resume_from_checkpoint = false
 epochs = 10

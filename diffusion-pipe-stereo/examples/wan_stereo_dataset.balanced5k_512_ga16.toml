@@ -1,3 +1,4 @@
+# Fast low-cost 512 variant. The public default is the 832 config.
 size_buckets = [[512, 288, 81]]
 num_repeats = 1
 
@@ -9,15 +10,8 @@ num_repeats = 1
 sample_manifest = '/path/to/workspace/subsets/stereo4d_5k_seed20260617.jsonl'
 
 [[directory]]
-path = '/path/to/workspace/data/3dmovie_batch_a_832x480_sharecaptioner_84f/right'
-control_path = '/path/to/workspace/data/3dmovie_batch_a_832x480_sharecaptioner_84f/left'
-domain_label = 'converged'
-num_repeats = 1
-sample_manifest = '/path/to/workspace/subsets/3dmovie_5k_seed20260617.jsonl'
-
-[[directory]]
-path = '/path/to/workspace/data/3dmovie_batch_b_832x480_sharecaptioner_84f/right'
-control_path = '/path/to/workspace/data/3dmovie_batch_b_832x480_sharecaptioner_84f/left'
+path = '/path/to/workspace/data/3dmovie_all_832x480_sharecaptioner_84f/right'
+control_path = '/path/to/workspace/data/3dmovie_all_832x480_sharecaptioner_84f/left'
 domain_label = 'converged'
 num_repeats = 1
 sample_manifest = '/path/to/workspace/subsets/3dmovie_5k_seed20260617.jsonl'

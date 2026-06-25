@@ -9,7 +9,7 @@ data/<dataset_name>/
   right/
     clip_000001.mp4
     clip_000001.txt
-    cache/wan_stereo/cache_512x288x81/
+    cache/wan_stereo/cache_<bucket>/
 ```
 
 Use `domain_label = 'parallel'` for Stereo4D-derived data and `domain_label = 'converged'` for 3D Movie data. New 3D Movie batches can be captioned and cached independently, then added as additional `[[directory]]` entries in the dataset TOML.

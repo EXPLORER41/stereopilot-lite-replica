@@ -50,7 +50,7 @@ data/<dataset_name>/
   right/
     clip_000001.mp4
     clip_000001.txt
-    cache/wan_stereo/cache_512x288x81/
+    cache/wan_stereo/cache_<bucket>/
 ```
 
 ## 已处理数据包下载
@@ -83,32 +83,7 @@ tar -I zstd -xf 3dmovie_all_832x480_sharecaptioner_84f_after_caption_before_cach
   -C /path/to/stereopilot-lite-replica/data
 ```
 
-这两个包都**不包含 cache**。训练前需要根据目标 bucket 在本地重新生成 cache，例如 balanced 512 训练使用 `cache_512x288x81`。
-
-### Stereo4D HF pre-rectified 数据源
-
-本复刻目前使用第三方 Hugging Face 上已经预处理好的 Stereo4D left/right perspective clips 作为 parallel-domain Stereo4D 数据源：
-
-| 视角 | Hugging Face 数据集 | 本地放置路径 |
-|---|---|---|
-| 左目 | [KevinMathew/stereo4d-lefteye-perspective](https://huggingface.co/datasets/KevinMathew/stereo4d-lefteye-perspective) | `data/stereo4d_hf_all_usable_832x480/left/` |
-| 右目 | [KevinMathew/stereo4d-righteye-perspective](https://huggingface.co/datasets/KevinMathew/stereo4d-righteye-perspective) | `data/stereo4d_hf_all_usable_832x480/right/` |
-
-放好视频后，运行 ShareCaptioner 流程生成带 caption 的训练目录：
-
-```text
-data/stereo4d_hf_all_usable_832x480_sharecaptioner/
-  left/*.mp4
-  right/*.mp4
-  right/*.txt
-```
-
-其中：
-
-- Stereo4D-derived 数据使用 `domain_label = 'parallel'`。
-- 3D Movie 数据使用 `domain_label = 'converged'`。
-- caption 放在 `right/*.txt`，与同名 right-eye video 对应。
-- cache 可以按 batch 单独生成，训练时通过多个 `[[directory]]` 混合读取。
+这两个包都**不包含 cache**。公开复现默认使用更接近官方的 `832x480x81` bucket；`512x288x81` 配置保留为更快的低成本实验变体。
 
 ## Training replicate 主线
 
@@ -122,6 +97,7 @@ data/stereo4d_hf_all_usable_832x480_sharecaptioner/
 - `cycle_detach = false`；
 - fixed-seed `sample_manifest`，用于可复现地抽取 balanced subset；
 - balanced 5k Stereo4D + 5k 3D Movie；
+- 公开复现默认 bucket 为 `832x480x81`，`512x288x81` 作为快速变体保留；
 - `gradient_accumulation_steps = 16`，等效 batch size 16；
 - 10 epochs，每 2 epochs 保存 checkpoint；
 - 导出官方 StereoPilot 格式 safetensors。
@@ -137,6 +113,11 @@ docs/model_and_data_downloads.md
 核心配置模板：
 
 ```text
+# 公开复现默认，官方对齐 bucket
+diffusion-pipe-stereo/examples/wan_stereo_dataset.balanced5k_832_ga16.toml
+diffusion-pipe-stereo/examples/wan_stereo_fullft_balanced5k_832_ga16_10epoch.toml
+
+# 更快的低成本变体
 diffusion-pipe-stereo/examples/wan_stereo_dataset.balanced5k_512_ga16.toml
 diffusion-pipe-stereo/examples/wan_stereo_fullft_balanced5k_512_ga16_10epoch.toml
 ```

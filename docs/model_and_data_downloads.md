@@ -1,20 +1,53 @@
 # Model And Data Placement
 
-This repository does not include checkpoints or datasets. Download them separately and place them in the expected workspace layout.
+This repository does not include checkpoints, prepared datasets, or caches. Download external artifacts separately and place them in the expected workspace layout.
 
-```text
-StereoPilot/ckpt/Wan2.1-T2V-1.3B/
-StereoPilot/ckpt/StereoPilot.safetensors
-data/<dataset_name>/left/*.mp4
-data/<dataset_name>/right/*.mp4
-data/<dataset_name>/right/*.txt
+## Model Checkpoints
+
+| Artifact | Source | Local path |
+|---|---|---|
+| StereoPilot official weights | [KlingTeam/StereoPilot](https://huggingface.co/KlingTeam/StereoPilot) | `StereoPilot/ckpt/StereoPilot.safetensors` |
+| Wan2.1 base model | [Wan-AI/Wan2.1-T2V-1.3B](https://huggingface.co/Wan-AI/Wan2.1-T2V-1.3B) | `StereoPilot/ckpt/Wan2.1-T2V-1.3B/` |
+
+```bash
+pip install "huggingface_hub[cli]"
+huggingface-cli download KlingTeam/StereoPilot StereoPilot.safetensors --local-dir StereoPilot/ckpt
+huggingface-cli download Wan-AI/Wan2.1-T2V-1.3B --local-dir StereoPilot/ckpt/Wan2.1-T2V-1.3B
 ```
 
-After captions are in place, generate caches with the diffusion-pipe training script and keep them under each dataset's `right/cache/wan_stereo/` folder. Do not commit caches or checkpoints to Git.
+## Processed Dataset Release
 
-## Stereo4D HF Pre-Rectified Data
+For internal research sharing, the current after-caption / before-cache training data is available on Baidu Netdisk:
 
-This replica currently uses third-party Hugging Face pre-rectified Stereo4D-derived left/right perspective clips for the parallel-domain Stereo4D portion:
+```text
+Link: https://pan.baidu.com/s/17Rx4y81n4OfNn36Uw7CvFA
+Extraction code: 7138
+```
+
+Download the two `.tar.zst` archives and their `.sha256` files, then extract them under the repository `data/` directory:
+
+| Archive | Resulting local path | Domain label |
+|---|---|---|
+| `stereo4d_hf_all_usable_832x480_sharecaptioner_after_caption_before_cache.tar.zst` | `data/stereo4d_hf_all_usable_832x480_sharecaptioner/` | `parallel` |
+| `3dmovie_all_832x480_sharecaptioner_84f_after_caption_before_cache.tar.zst` | `data/3dmovie_all_832x480_sharecaptioner_84f/` | `converged` |
+
+```bash
+cd /path/to/downloaded/StereoPilot_release
+sha256sum -c stereo4d_hf_all_usable_832x480_sharecaptioner_after_caption_before_cache.tar.zst.sha256
+sha256sum -c 3dmovie_all_832x480_sharecaptioner_84f_after_caption_before_cache.tar.zst.sha256
+
+mkdir -p /path/to/stereopilot-lite-replica/data
+tar -I zstd -xf stereo4d_hf_all_usable_832x480_sharecaptioner_after_caption_before_cache.tar.zst \
+  -C /path/to/stereopilot-lite-replica/data
+tar -I zstd -xf 3dmovie_all_832x480_sharecaptioner_84f_after_caption_before_cache.tar.zst \
+  -C /path/to/stereopilot-lite-replica/data
+```
+
+The archives do not include cache files. Generate cache locally for the bucket used by the training config, preferably `832x480x81` for the official-aligned recipe.
+
+## Optional: Stereo4D HF Pre-Rectified Source
+
+If you want to rebuild the captioned Stereo4D dataset yourself instead of using the processed release, download the third-party Hugging Face pre-rectified left/right perspective clips:
 
 - Left eye: [KevinMathew/stereo4d-lefteye-perspective](https://huggingface.co/datasets/KevinMathew/stereo4d-lefteye-perspective)
 - Right eye: [KevinMathew/stereo4d-righteye-perspective](https://huggingface.co/datasets/KevinMathew/stereo4d-righteye-perspective)
@@ -34,5 +67,3 @@ data/stereo4d_hf_all_usable_832x480_sharecaptioner/
   right/*.mp4
   right/*.txt
 ```
-
-Use `domain_label = 'parallel'` for this dataset.

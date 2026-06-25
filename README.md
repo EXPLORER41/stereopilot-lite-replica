@@ -49,7 +49,7 @@ data/<dataset_name>/
   right/
     clip_000001.mp4
     clip_000001.txt
-    cache/wan_stereo/cache_512x288x81/
+    cache/wan_stereo/cache_<bucket>/
 ```
 
 ## Processed Dataset Release
@@ -82,27 +82,7 @@ tar -I zstd -xf 3dmovie_all_832x480_sharecaptioner_84f_after_caption_before_cach
   -C /path/to/stereopilot-lite-replica/data
 ```
 
-These archives intentionally do **not** include cache files. Generate the desired `cache/wan_stereo/cache_<bucket>` locally before training, for example `cache_512x288x81` for the balanced 512 training recipe.
-
-### Stereo4D HF pre-rectified source
-
-For the Stereo4D-derived parallel-domain data used by this replica, download the third-party Hugging Face pre-rectified left/right perspective clips:
-
-| Eye | Hugging Face dataset | Local placement |
-|---|---|---|
-| Left eye | [KevinMathew/stereo4d-lefteye-perspective](https://huggingface.co/datasets/KevinMathew/stereo4d-lefteye-perspective) | `data/stereo4d_hf_all_usable_832x480/left/` |
-| Right eye | [KevinMathew/stereo4d-righteye-perspective](https://huggingface.co/datasets/KevinMathew/stereo4d-righteye-perspective) | `data/stereo4d_hf_all_usable_832x480/right/` |
-
-After placing the videos, run the ShareCaptioner pipeline to create the captioned training directory:
-
-```text
-data/stereo4d_hf_all_usable_832x480_sharecaptioner/
-  left/*.mp4
-  right/*.mp4
-  right/*.txt
-```
-
-Use `domain_label = 'parallel'` for Stereo4D-derived data and `domain_label = 'converged'` for 3D Movie data. Captions live beside the right-eye videos as `right/*.txt`. Dataset batches can be captioned and cached independently, then mixed through multiple `[[directory]]` entries in the dataset TOML.
+These archives intentionally do **not** include cache files. The public default recipe uses the official-aligned `832x480x81` bucket; the `512x288x81` configs are kept as faster low-cost variants.
 
 ## Training Replicate
 
@@ -115,6 +95,7 @@ The current training replicate targets a full-parameter StereoPilot-style pipeli
 - `cycle_detach = false`.
 - Fixed-seed `sample_manifest` filtering for reproducible balanced subsets.
 - Balanced 5000 Stereo4D + 5000 3D Movie training.
+- Public default bucket is `832x480x81`; `512x288x81` is kept as a fast variant.
 - `gradient_accumulation_steps = 16`, giving effective batch size 16 on one GPU.
 - 10 epochs, with checkpoints saved every 2 epochs.
 - Export to official StereoPilot-compatible safetensors.
@@ -130,6 +111,11 @@ docs/model_and_data_downloads.md
 Key example configs:
 
 ```text
+# Public default, official-aligned bucket
+diffusion-pipe-stereo/examples/wan_stereo_dataset.balanced5k_832_ga16.toml
+diffusion-pipe-stereo/examples/wan_stereo_fullft_balanced5k_832_ga16_10epoch.toml
+
+# Faster low-cost variant
 diffusion-pipe-stereo/examples/wan_stereo_dataset.balanced5k_512_ga16.toml
 diffusion-pipe-stereo/examples/wan_stereo_fullft_balanced5k_512_ga16_10epoch.toml
 ```
