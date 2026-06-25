@@ -13,7 +13,8 @@ The repository contains code, configuration templates, runbooks, and placeholder
 | `StereoPilot/` | Public StereoPilot inference skeleton, including `sample.py`, `models/`, `toml/`, `utils/`, and small official sample inputs. Download checkpoints into `StereoPilot/ckpt/` before inference. |
 | `diffusion-pipe-stereo/` | Main full-parameter training replicate code. Includes Wan/StereoPilot training, `cycle_recon` loss, ShareCaptioner caption tools, fixed-seed subset manifests, QA, cache generation, and official-format exporter. |
 | `inference_accel/` | Inference acceleration overlay. Includes SageAttention backend patching, BF16 VAE, `channels_last_3d`, VAE encoder/decoder `torch.compile`, stage profiling, and multi-sample quality evaluation. |
-| `docs/` | Runbooks and notes for training replication, inference acceleration, data layout, model/data placement, and experiment conclusions. |
+| `docs/` | Runbooks and notes for installation, training replication, inference acceleration, data layout, model/data placement, and experiment conclusions. |
+| `envs/` | Reference Conda environment files for the RTX 5090 / CUDA 12.8 setup. |
 | `data/` | Placeholder for prepared training datasets. Real `left/*.mp4`, `right/*.mp4`, captions, and caches are not committed. |
 | `datasets/` | Placeholder for raw or externally downloaded datasets. Raw data is not committed. |
 | `models/` | Placeholder notes for external model assets. Real weights are not committed. |
@@ -103,6 +104,7 @@ The current training replicate targets a full-parameter StereoPilot-style pipeli
 Start with:
 
 ```text
+docs/INSTALL.md
 docs/training_replicate_runbook.md
 docs/data_layout.md
 docs/model_and_data_downloads.md
@@ -148,6 +150,7 @@ The evaluation tools record:
 Start with:
 
 ```text
+docs/INSTALL.md
 docs/inference_acceleration_runbook.md
 docs/attention_and_vae_accel_notes.md
 ```

@@ -1,0 +1,51 @@
+name: StereoPilot_accel
+channels:
+  - nvidia
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.12.13
+  - pip
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cu128
+      - torch==2.11.0+cu128
+      - torchvision==0.26.0+cu128
+      - triton==3.6.0
+      - accelerate==1.5.2
+      - av==17.0.1
+      - bitsandbytes==0.49.2
+      - deepspeed==0.18.4
+      - diffusers==0.38.0
+      - einops==0.8.2
+      - flash-attn==2.8.3
+      - huggingface_hub==0.36.2
+      - imageio==2.37.0
+      - imageio-ffmpeg==0.6.0
+      - ninja==1.13.0
+      - numpy==1.26.4
+      - opencv-python==4.11.0.86
+      - packaging==26.2
+      - peft==0.19.1
+      - pillow==11.1.0
+      - pytorch-optimizer==3.10.0
+      - safetensors==0.8.0rc0
+      - sageattention==2.2.0
+      - sentencepiece==0.2.1
+      - tokenizers==0.21.1
+      - toml==0.10.2
+      - torch-optimi==0.3.3
+      - transformers==4.50.0
+      - wandb==0.26.1
+      - datasets
+      - loguru
+      - omegaconf
+      - iopath
+      - termcolor
+      - hydra-core
+      - easydict
+      - ftfy
+      - optimum-quanto
+      - scipy
+      - tensorboard
+      - tqdm
+      - protobuf

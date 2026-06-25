@@ -1,0 +1,29 @@
+name: share4video
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.10.20
+  - pip
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cu128
+      - torch==2.10.0+cu128
+      - torchvision==0.25.0+cu128
+      - triton==3.6.0
+      - accelerate==1.13.0
+      - decord==0.6.0
+      - einops==0.8.2
+      - huggingface_hub==0.36.2
+      - lmdeploy==0.5.3
+      - ninja==1.13.0
+      - numpy==2.2.6
+      - opencv-python==4.13.0.92
+      - opencv-python-headless==4.13.0.92
+      - packaging==26.2
+      - peft==0.14.0
+      - pillow==12.2.0
+      - safetensors==0.7.0
+      - sentencepiece==0.2.1
+      - tokenizers==0.15.1
+      - tomli==2.4.1
+      - transformers==4.37.2

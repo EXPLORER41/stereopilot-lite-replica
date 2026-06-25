@@ -14,7 +14,8 @@
 | `StereoPilot/` | 官方 StereoPilot 推理端 skeleton，包含 `sample.py`、`models/`、`toml/`、`utils/` 和官方 sample。真实 checkpoint 需要用户自己下载后放入 `StereoPilot/ckpt/`。 |
 | `diffusion-pipe-stereo/` | 最新 full-parameter training replicate 主体。包含 Wan/StereoPilot 训练代码、`cycle_recon` loss、ShareCaptioner caption 工具、fixed-seed subset manifest、QA、cache、export 等工具。 |
 | `inference_accel/` | 推理加速 overlay。包含 SageAttention backend patch、BF16 VAE、`channels_last_3d`、VAE encoder/decoder `torch.compile` benchmark，以及多样本质量评估脚本。 |
-| `docs/` | 项目文档和 runbook，包括训练复刻、推理加速、数据格式、权重放置位置等说明。 |
+| `docs/` | 项目文档和 runbook，包括安装、训练复刻、推理加速、数据格式、权重放置位置等说明。 |
+| `envs/` | 面向 RTX 5090 / CUDA 12.8 的 Conda 环境参考文件。 |
 | `data/` | prepared training data 的占位目录。真实 left/right mp4、caption txt、cache 不上传。 |
 | `datasets/` | raw 或外部下载数据集的占位目录。真实原始数据不上传。 |
 | `models/` | 外部模型权重占位说明。真实权重不上传。 |
@@ -105,6 +106,7 @@ tar -I zstd -xf 3dmovie_all_832x480_sharecaptioner_84f_after_caption_before_cach
 推荐入口文档：
 
 ```text
+docs/INSTALL.md
 docs/training_replicate_runbook.md
 docs/data_layout.md
 docs/model_and_data_downloads.md
@@ -150,6 +152,7 @@ SageAttention + BF16 VAE + channels_last_3d + torch.compile(encoder_decoder)
 推荐入口文档：
 
 ```text
+docs/INSTALL.md
 docs/inference_acceleration_runbook.md
 docs/attention_and_vae_accel_notes.md
 ```
