@@ -23,12 +23,22 @@ The repository contains code, configuration templates, runbooks, and placeholder
 
 ## External Artifacts Required
 
-Download or prepare the external checkpoints yourself:
+This repository does not ship model weights. Download the official checkpoints from their original sources and place them under `StereoPilot/ckpt/`.
 
-```text
-StereoPilot/ckpt/Wan2.1-T2V-1.3B/
-StereoPilot/ckpt/StereoPilot.safetensors
+| Artifact | Official source | Local path |
+|---|---|---|
+| StereoPilot model weights | [KlingTeam/StereoPilot](https://huggingface.co/KlingTeam/StereoPilot) | `StereoPilot/ckpt/StereoPilot.safetensors` |
+| Wan2.1 base model | [Wan-AI/Wan2.1-T2V-1.3B](https://huggingface.co/Wan-AI/Wan2.1-T2V-1.3B) | `StereoPilot/ckpt/Wan2.1-T2V-1.3B/` |
+
+Recommended download commands:
+
+```bash
+pip install "huggingface_hub[cli]"
+huggingface-cli download KlingTeam/StereoPilot StereoPilot.safetensors --local-dir StereoPilot/ckpt
+huggingface-cli download Wan-AI/Wan2.1-T2V-1.3B --local-dir StereoPilot/ckpt/Wan2.1-T2V-1.3B
 ```
+
+Do not commit downloaded checkpoints to this repository.
 
 Prepared training data should follow this layout:
 

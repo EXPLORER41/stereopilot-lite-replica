@@ -24,12 +24,22 @@
 
 ## 需要用户自行准备的外部文件
 
-请自行下载或准备以下内容，并放到对应位置：
+本仓库不上传模型权重。请从官方来源自行下载 checkpoint，并放到 `StereoPilot/ckpt/` 下。
 
-```text
-StereoPilot/ckpt/Wan2.1-T2V-1.3B/
-StereoPilot/ckpt/StereoPilot.safetensors
+| 文件 | 官方来源 | 本地放置路径 |
+|---|---|---|
+| StereoPilot 官方权重 | [KlingTeam/StereoPilot](https://huggingface.co/KlingTeam/StereoPilot) | `StereoPilot/ckpt/StereoPilot.safetensors` |
+| Wan2.1 base model | [Wan-AI/Wan2.1-T2V-1.3B](https://huggingface.co/Wan-AI/Wan2.1-T2V-1.3B) | `StereoPilot/ckpt/Wan2.1-T2V-1.3B/` |
+
+推荐下载命令：
+
+```bash
+pip install "huggingface_hub[cli]"
+huggingface-cli download KlingTeam/StereoPilot StereoPilot.safetensors --local-dir StereoPilot/ckpt
+huggingface-cli download Wan-AI/Wan2.1-T2V-1.3B --local-dir StereoPilot/ckpt/Wan2.1-T2V-1.3B
 ```
+
+下载后的 checkpoint 不要提交进 Git。
 
 训练数据需要整理为：
 
