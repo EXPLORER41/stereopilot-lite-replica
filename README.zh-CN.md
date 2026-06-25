@@ -43,7 +43,6 @@ huggingface-cli download KlingTeam/StereoPilot StereoPilot.safetensors --local-d
 huggingface-cli download Wan-AI/Wan2.1-T2V-1.3B --local-dir StereoPilot/ckpt/Wan2.1-T2V-1.3B
 ```
 
-下载后的 checkpoint 不要提交进 Git。
 
 训练数据需要整理为：
 
