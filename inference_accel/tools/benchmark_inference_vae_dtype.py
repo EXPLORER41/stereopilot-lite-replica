@@ -59,6 +59,13 @@ def time_call(fn):
     return result, (time.perf_counter() - start) * 1000.0
 
 
+def resolve_cli_path(path_value: str, base_dir: Path) -> str:
+    path = Path(path_value)
+    if not path.is_absolute():
+        path = base_dir / path
+    return str(path.resolve())
+
+
 def dtype_from_name(name: str) -> torch.dtype:
     if name == "fp32":
         return torch.float32
@@ -380,12 +387,24 @@ def main() -> None:
     parser.add_argument("--json", default=None)
     args = parser.parse_args()
 
+    invocation_cwd = Path.cwd()
+    args.config = resolve_cli_path(args.config, invocation_cwd)
+    args.input = resolve_cli_path(args.input, invocation_cwd)
+    args.output_dir = resolve_cli_path(args.output_dir, invocation_cwd)
+    if args.json:
+        args.json = resolve_cli_path(args.json, invocation_cwd)
+
     os.makedirs(args.output_dir, exist_ok=True)
     reset_attention_records()
 
     with open(args.config, "r", encoding="utf-8") as handle:
         config = json.loads(json.dumps(toml.load(handle)))
     set_config_defaults(config)
+
+    # StereoPilot's official TOML uses relative checkpoint paths such as
+    # ./ckpt/Wan2.1-T2V-1.3B. Run model construction from the StereoPilot
+    # checkout so commands work from either the repository root or StereoPilot/.
+    os.chdir(PROJECT_ROOT)
 
     from models import StereoPilot  # noqa: WPS433
 
@@ -451,6 +470,8 @@ def main() -> None:
         "config": args.config,
         "input": args.input,
         "output_dir": args.output_dir,
+        "invocation_cwd": str(invocation_cwd),
+        "stereopilot_root": str(PROJECT_ROOT),
         "backend": args.backend,
         "vae_dtype": args.vae_dtype,
         "vae_memory_format": args.vae_memory_format,

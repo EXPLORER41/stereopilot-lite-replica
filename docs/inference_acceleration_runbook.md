@@ -13,8 +13,10 @@ Set `CUDA_HOME` and `TORCH_CUDA_ARCH_LIST` before running the script if your mac
 ## Benchmark one sample
 
 ```bash
-export STEREOPILOT_ROOT=$PWD/StereoPilot
 conda activate StereoPilot_accel
+export REPLICA_ROOT=$PWD
+export STEREOPILOT_ROOT=$REPLICA_ROOT/StereoPilot
+
 python inference_accel/tools/benchmark_inference_vae_dtype.py \
   --config StereoPilot/toml/infer.toml \
   --input StereoPilot/sample/sample1.mp4 \
@@ -27,11 +29,19 @@ python inference_accel/tools/benchmark_inference_vae_dtype.py \
   --json inference_accel/accel_outputs/sample1_sage_bf16_compile/benchmark.json
 ```
 
+The benchmark tool resolves `--config`, `--input`, `--output-dir`, and `--json`
+to absolute paths, then runs model construction from `STEREOPILOT_ROOT`. This is
+important because the official StereoPilot inference TOML uses relative
+checkpoint paths such as `./ckpt/Wan2.1-T2V-1.3B`.
+
 ## Multi-sample evaluation
 
 ```bash
-export STEREOPILOT_ROOT=$PWD/StereoPilot
-export STEREOPILOT_DATA_ROOT=$PWD/data
+conda activate StereoPilot_accel
+export REPLICA_ROOT=$PWD
+export STEREOPILOT_ROOT=$REPLICA_ROOT/StereoPilot
+export STEREOPILOT_DATA_ROOT=$REPLICA_ROOT/data
+
 python inference_accel/tools/run_vae_accel_multisample_eval.py \
   --output-root inference_accel/accel_outputs/vae_encdec_multisample \
   --seed 20260624 \
