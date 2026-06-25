@@ -1,5 +1,8 @@
 # StereoPilot-lite Replica
 
+> **Version status:** This branch is kept as **v1 / legacy LoRA prototype** for history. It is not the recommended entry point for current reproduction work. Use the `FullFT-InferAccel` branch for the latest training replicate and inference acceleration framework.
+
+
 Research prototype, not official StereoPilot training code.
 
 This repository is a public-safe workspace skeleton for an engineering reproduction of a StereoPilot-style stereo-video training and inference workflow. It keeps the remote project structure visible while excluding large or licensed artifacts.
