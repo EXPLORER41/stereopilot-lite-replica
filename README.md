@@ -1,5 +1,7 @@
 # StereoPilot-lite Replica: FullFT + Inference Acceleration
 
+中文版说明请见 [README.zh-CN.md](README.zh-CN.md).
+
 This branch contains a public-safe research framework for reproducing a full-parameter StereoPilot-style training pipeline and evaluating inference acceleration ideas. It intentionally excludes model weights, prepared datasets, caches, checkpoints, generated videos, and experiment outputs.
 
 ## What is included

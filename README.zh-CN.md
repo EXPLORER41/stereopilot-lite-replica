@@ -1,0 +1,156 @@
+# StereoPilot-lite Replica：FullFT 训练复刻 + 推理加速
+
+这个分支是 `FullFT-InferAccel`，用于公开整理当前最新的 StereoPilot-lite 研究框架。它包含两条主线：
+
+1. **Training replicate**：复刻并扩展 StereoPilot 的 full-parameter 训练链路。
+2. **Inference acceleration**：在官方 StereoPilot 推理框架上探索推理加速，重点包括 SageAttention 和 Wan VAE 加速。
+
+本仓库只上传代码、配置模板、runbook 和目录占位说明；不上传模型权重、训练数据、cache、checkpoint、导出模型或生成视频。
+
+## 目录说明
+
+| 目录 | 作用 |
+|---|---|
+| `StereoPilot/` | 官方 StereoPilot 推理端 skeleton，包含 `sample.py`、`models/`、`toml/`、`utils/` 和官方 sample。真实 checkpoint 需要用户自己下载后放入 `StereoPilot/ckpt/`。 |
+| `diffusion-pipe-stereo/` | 最新 full-parameter training replicate 主体。包含 Wan/StereoPilot 训练代码、`cycle_recon` loss、ShareCaptioner caption 工具、fixed-seed subset manifest、QA、cache、export 等工具。 |
+| `inference_accel/` | 推理加速 overlay。包含 SageAttention backend patch、BF16 VAE、`channels_last_3d`、VAE encoder/decoder `torch.compile` benchmark，以及多样本质量评估脚本。 |
+| `docs/` | 项目文档和 runbook，包括训练复刻、推理加速、数据格式、权重放置位置等说明。 |
+| `data/` | prepared training data 的占位目录。真实 left/right mp4、caption txt、cache 不上传。 |
+| `datasets/` | raw 或外部下载数据集的占位目录。真实原始数据不上传。 |
+| `models/` | 外部模型权重占位说明。真实权重不上传。 |
+| `runs/` | 训练输出占位目录。真实 checkpoint、log、DeepSpeed state 不上传。 |
+| `stereopilot_exports/` | official-format safetensors 和 inference output 的占位目录。真实导出权重和视频不上传。 |
+| `scripts/` | 仓库安全检查和结构检查脚本，用于避免误传数据、权重、cache、真实路径。 |
+
+## 需要用户自行准备的外部文件
+
+请自行下载或准备以下内容，并放到对应位置：
+
+```text
+StereoPilot/ckpt/Wan2.1-T2V-1.3B/
+StereoPilot/ckpt/StereoPilot.safetensors
+```
+
+训练数据需要整理为：
+
+```text
+data/<dataset_name>/
+  left/
+    clip_000001.mp4
+  right/
+    clip_000001.mp4
+    clip_000001.txt
+    cache/wan_stereo/cache_512x288x81/
+```
+
+其中：
+
+- Stereo4D-derived 数据使用 `domain_label = 'parallel'`。
+- 3D Movie 数据使用 `domain_label = 'converged'`。
+- caption 放在 `right/*.txt`，与同名 right-eye video 对应。
+- cache 可以按 batch 单独生成，训练时通过多个 `[[directory]]` 混合读取。
+
+## Training replicate 主线
+
+当前训练复刻框架支持：
+
+- full-parameter training，不是 LoRA；
+- ShareCaptioner-based video captions；
+- Stereo4D parallel + 3D Movie converged mixed-domain training；
+- `cycle_recon` loss；
+- `cycle_loss_weight = 0.5`；
+- `cycle_detach = false`；
+- fixed-seed `sample_manifest`，用于可复现地抽取 balanced subset；
+- balanced 5k Stereo4D + 5k 3D Movie；
+- `gradient_accumulation_steps = 16`，等效 batch size 16；
+- 10 epochs，每 2 epochs 保存 checkpoint；
+- 导出官方 StereoPilot 格式 safetensors。
+
+推荐入口文档：
+
+```text
+docs/training_replicate_runbook.md
+docs/data_layout.md
+docs/model_and_data_downloads.md
+```
+
+核心配置模板：
+
+```text
+diffusion-pipe-stereo/examples/wan_stereo_dataset.balanced5k_512_ga16.toml
+diffusion-pipe-stereo/examples/wan_stereo_fullft_balanced5k_512_ga16_10epoch.toml
+```
+
+## Inference acceleration 主线
+
+当前推理加速框架的主要路线是：
+
+```text
+SageAttention + BF16 VAE + channels_last_3d + torch.compile(encoder_decoder)
+```
+
+它用于对比：
+
+- 原始 native StereoPilot inference；
+- SageAttention-only；
+- BF16 VAE；
+- BF16 VAE + channels_last_3d；
+- BF16 VAE + channels_last_3d + VAE encoder/decoder compile。
+
+推理加速部分提供：
+
+- stage timing：preprocess、VAE encode、text encode、transformer、VAE decode、save video；
+- end-to-end latency；
+- peak VRAM；
+- optimized vs original output 质量护栏；
+- 对有 GT 的样本额外计算 output vs GT 指标；
+- 多样本 evaluation manifest 和 summary。
+
+推荐入口文档：
+
+```text
+docs/inference_acceleration_runbook.md
+docs/attention_and_vae_accel_notes.md
+```
+
+核心工具：
+
+```text
+inference_accel/tools/attention_backend_patch.py
+inference_accel/tools/benchmark_inference_vae_dtype.py
+inference_accel/tools/run_vae_accel_multisample_eval.py
+inference_accel/tools/compare_video_outputs.py
+inference_accel/tools/profile_stereopilot_inference.py
+inference_accel/tools/profile_wan_vae_internal.py
+```
+
+## 本分支没有上传什么
+
+为了保持 GitHub 仓库轻量、可公开、可复现，本分支明确不包含：
+
+```text
+*.safetensors
+*.pt / *.pth / *.ckpt
+*.mp4 / *.mkv 训练视频数据
+cache/
+runs/
+caption_runs/
+accel_outputs/
+stereopilot_exports/ 中的真实导出权重
+raw movie files
+prepared datasets
+DeepSpeed global_step*
+```
+
+如果需要运行实验，请按照文档下载权重、准备数据、生成 caption/cache，然后运行对应 runbook 中的命令。
+
+## 安全检查
+
+提交或推送前建议运行：
+
+```bash
+bash scripts/pre_push_safety_check.sh
+bash scripts/check_workspace_layout.sh
+```
+
+这两个脚本会检查是否误传了权重、视频、cache、runs、真实路径或大文件。
