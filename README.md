@@ -1,5 +1,8 @@
 # StereoPilot-lite Replica
 
+> **Version status:** This branch is kept as **v2 / FullFT training replicate**. It contains the aligned full-parameter training pipeline, but the current recommended branch is `FullFT-InferAccel`, which adds the latest balanced GA16 recipe, 832 public default docs, environment files, and inference acceleration tools.
+
+
 Research prototype, not official StereoPilot training code.
 
 This branch contains the latest full-parameter `wan_stereo` training replica used for the aligned StereoPilot-style training chain. It keeps the repository public-safe: code, configs, docs, and workspace placeholders are tracked; model weights, datasets, caches, checkpoints, generated videos, and exported safetensors are not included.
