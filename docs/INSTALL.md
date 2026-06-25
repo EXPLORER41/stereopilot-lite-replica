@@ -181,6 +181,16 @@ The default released datasets are already after-caption / before-cache, so this 
 
 Use it only if you add new videos and want to regenerate captions with ShareCaptioner-Video.
 
+External sources for this optional workflow:
+
+| Asset | Source |
+|---|---|
+| ShareGPT4Video official code | https://github.com/ShareGPT4Omni/ShareGPT4Video |
+| ShareCaptioner-Video model | https://huggingface.co/Lin-Chen/ShareCaptioner-Video |
+| Paper | https://arxiv.org/abs/2406.04325 |
+
+These assets are not included in this repository and are not needed when using the released after-caption datasets.
+
 The working optional environment used on the RTX 5090 machine was:
 
 ```text

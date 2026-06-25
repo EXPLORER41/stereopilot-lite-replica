@@ -45,6 +45,18 @@ tar -I zstd -xf 3dmovie_all_832x480_sharecaptioner_84f_after_caption_before_cach
 
 The archives do not include cache files. Generate cache locally for the bucket used by the training config, preferably `832x480x81` for the official-aligned recipe.
 
+## Optional Captioner Sources
+
+The processed release is already after-caption / before-cache, so users do not need these assets for normal reproduction. They are only needed when generating captions for newly added videos.
+
+| Asset | Source | Notes |
+|---|---|---|
+| ShareGPT4Video official code | https://github.com/ShareGPT4Omni/ShareGPT4Video | Upstream captioner/project code. Not vendored here. |
+| ShareCaptioner-Video model | https://huggingface.co/Lin-Chen/ShareCaptioner-Video | The model used by `run_sharecaptioner_direct.py` and `run_sharecaptioner_fast.py`. |
+| ShareGPT4Video paper | https://arxiv.org/abs/2406.04325 | Reference for the ShareGPT4Video / ShareCaptioner captioning method. |
+
+See `diffusion-pipe-stereo/docs/sharecaptioner_captioning.md` for the optional caption-generation workflow and `envs/share4video_caption_optional_5090.yml` for the reference RTX 5090 captioning environment.
+
 ## Optional: Stereo4D HF Pre-Rectified Source
 
 If you want to rebuild the captioned Stereo4D dataset yourself instead of using the processed release, download the third-party Hugging Face pre-rectified left/right perspective clips:

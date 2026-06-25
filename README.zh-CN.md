@@ -86,6 +86,18 @@ tar -I zstd -xf 3dmovie_all_832x480_sharecaptioner_84f_after_caption_before_cach
 
 这两个包都**不包含 cache**。公开复现默认使用更接近官方的 `832x480x81` bucket；`512x288x81` 配置保留为更快的低成本实验变体。
 
+### Captioner 来源说明
+
+已经发布的数据包里已经包含 `right/*.txt` captions，所以正常复现训练时不需要重新跑 captioner。如果后续新增视频、想自己重新生成 captions，可以使用本仓库里的 ShareCaptioner 工具，并自行下载以下外部上游资源：
+
+| 资源 | 来源 |
+|---|---|
+| ShareGPT4Video 官方代码 | https://github.com/ShareGPT4Omni/ShareGPT4Video |
+| ShareCaptioner-Video 模型 | https://huggingface.co/Lin-Chen/ShareCaptioner-Video |
+| 论文 | https://arxiv.org/abs/2406.04325 |
+
+这些外部代码/模型不随本仓库一起上传。若要自己跑 caption generation，请参考 `diffusion-pipe-stereo/docs/sharecaptioner_captioning.md` 和 `envs/share4video_caption_optional_5090.yml`。
+
 ## Training replicate 主线
 
 当前训练复刻框架支持：

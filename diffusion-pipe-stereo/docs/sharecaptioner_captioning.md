@@ -7,6 +7,18 @@ then use that text as the condition for the paired left-to-right training sample
 The original Stereo4D-derived dataset is not modified. The captioned dataset is
 created as a new root using hardlinks for mp4 files and new `.txt` caption files.
 
+## External Sources
+
+The captioning code and model are external upstream assets and are not bundled with this repository:
+
+| Asset | Source |
+|---|---|
+| ShareGPT4Video official code | https://github.com/ShareGPT4Omni/ShareGPT4Video |
+| ShareCaptioner-Video model | https://huggingface.co/Lin-Chen/ShareCaptioner-Video |
+| Paper | https://arxiv.org/abs/2406.04325 |
+
+If you use the released after-caption datasets from `docs/model_and_data_downloads.md`, you can skip this whole captioning workflow. Use it only when adding new videos or rebuilding captions.
+
 ## What Matches The Official Logic
 
 - Uses the official ShareGPT4Video / ShareCaptioner-Video model:

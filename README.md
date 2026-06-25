@@ -85,6 +85,18 @@ tar -I zstd -xf 3dmovie_all_832x480_sharecaptioner_84f_after_caption_before_cach
 
 These archives intentionally do **not** include cache files. The public default recipe uses the official-aligned `832x480x81` bucket; the `512x288x81` configs are kept as faster low-cost variants.
 
+### Captioner Source Note
+
+The released data packages already include `right/*.txt` captions, so normal training reproduction does not need to run the captioner again. If you add new videos and want to regenerate captions, use the repo's ShareCaptioner tools with these external upstream assets:
+
+| Asset | Source |
+|---|---|
+| ShareGPT4Video official code | https://github.com/ShareGPT4Omni/ShareGPT4Video |
+| ShareCaptioner-Video model | https://huggingface.co/Lin-Chen/ShareCaptioner-Video |
+| Paper | https://arxiv.org/abs/2406.04325 |
+
+These external code/model assets are not bundled in this repository. See `diffusion-pipe-stereo/docs/sharecaptioner_captioning.md` and `envs/share4video_caption_optional_5090.yml` if you want to run caption generation yourself.
+
 ## Training Replicate
 
 The current training replicate targets a full-parameter StereoPilot-style pipeline rather than LoRA. It includes:
