@@ -53,6 +53,38 @@ data/<dataset_name>/
     cache/wan_stereo/cache_512x288x81/
 ```
 
+## 已处理数据包下载
+
+为了便于组内复现，目前已将 after-caption / before-cache 阶段的数据包上传到百度网盘：
+
+```text
+链接：https://pan.baidu.com/s/17Rx4y81n4OfNn36Uw7CvFA
+提取码：7138
+```
+
+网盘文件夹中包含两个数据包和对应的 SHA256 校验文件：
+
+| 压缩包 | 内容 | 解压到哪里 | 解压后的本地路径 |
+|---|---|---|---|
+| `stereo4d_hf_all_usable_832x480_sharecaptioner_after_caption_before_cache.tar.zst` | Stereo4D-derived parallel 数据，6241 对带 caption 的左右目视频 | 仓库的 `data/` 目录 | `data/stereo4d_hf_all_usable_832x480_sharecaptioner/` |
+| `3dmovie_all_832x480_sharecaptioner_84f_after_caption_before_cache.tar.zst` | 3D Movie converged 数据，6858 对带 caption 的左右目视频 | 仓库的 `data/` 目录 | `data/3dmovie_all_832x480_sharecaptioner_84f/` |
+
+推荐解压流程：
+
+```bash
+cd /path/to/downloaded/StereoPilot_release
+sha256sum -c stereo4d_hf_all_usable_832x480_sharecaptioner_after_caption_before_cache.tar.zst.sha256
+sha256sum -c 3dmovie_all_832x480_sharecaptioner_84f_after_caption_before_cache.tar.zst.sha256
+
+mkdir -p /path/to/stereopilot-lite-replica/data
+tar -I zstd -xf stereo4d_hf_all_usable_832x480_sharecaptioner_after_caption_before_cache.tar.zst \
+  -C /path/to/stereopilot-lite-replica/data
+tar -I zstd -xf 3dmovie_all_832x480_sharecaptioner_84f_after_caption_before_cache.tar.zst \
+  -C /path/to/stereopilot-lite-replica/data
+```
+
+这两个包都**不包含 cache**。训练前需要根据目标 bucket 在本地重新生成 cache，例如 balanced 512 训练使用 `cache_512x288x81`。
+
 ### Stereo4D HF pre-rectified 数据源
 
 本复刻目前使用第三方 Hugging Face 上已经预处理好的 Stereo4D left/right perspective clips 作为 parallel-domain Stereo4D 数据源：

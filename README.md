@@ -52,6 +52,38 @@ data/<dataset_name>/
     cache/wan_stereo/cache_512x288x81/
 ```
 
+## Processed Dataset Release
+
+For internal research sharing, a prepared after-caption / before-cache dataset release is available on Baidu Netdisk:
+
+```text
+Link: https://pan.baidu.com/s/17Rx4y81n4OfNn36Uw7CvFA
+Extraction code: 7138
+```
+
+The shared folder contains two dataset archives and their SHA256 checksum files:
+
+| Archive | Contents | Extract under | Resulting local path |
+|---|---|---|---|
+| `stereo4d_hf_all_usable_832x480_sharecaptioner_after_caption_before_cache.tar.zst` | Stereo4D-derived parallel data, 6241 captioned left/right pairs | repository `data/` | `data/stereo4d_hf_all_usable_832x480_sharecaptioner/` |
+| `3dmovie_all_832x480_sharecaptioner_84f_after_caption_before_cache.tar.zst` | 3D Movie converged data, 6858 captioned left/right pairs | repository `data/` | `data/3dmovie_all_832x480_sharecaptioner_84f/` |
+
+Example extraction workflow:
+
+```bash
+cd /path/to/downloaded/StereoPilot_release
+sha256sum -c stereo4d_hf_all_usable_832x480_sharecaptioner_after_caption_before_cache.tar.zst.sha256
+sha256sum -c 3dmovie_all_832x480_sharecaptioner_84f_after_caption_before_cache.tar.zst.sha256
+
+mkdir -p /path/to/stereopilot-lite-replica/data
+tar -I zstd -xf stereo4d_hf_all_usable_832x480_sharecaptioner_after_caption_before_cache.tar.zst \
+  -C /path/to/stereopilot-lite-replica/data
+tar -I zstd -xf 3dmovie_all_832x480_sharecaptioner_84f_after_caption_before_cache.tar.zst \
+  -C /path/to/stereopilot-lite-replica/data
+```
+
+These archives intentionally do **not** include cache files. Generate the desired `cache/wan_stereo/cache_<bucket>` locally before training, for example `cache_512x288x81` for the balanced 512 training recipe.
+
 ### Stereo4D HF pre-rectified source
 
 For the Stereo4D-derived parallel-domain data used by this replica, download the third-party Hugging Face pre-rectified left/right perspective clips:
