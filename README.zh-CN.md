@@ -53,6 +53,24 @@ data/<dataset_name>/
     cache/wan_stereo/cache_512x288x81/
 ```
 
+### Stereo4D HF pre-rectified 数据源
+
+本复刻目前使用第三方 Hugging Face 上已经预处理好的 Stereo4D left/right perspective clips 作为 parallel-domain Stereo4D 数据源：
+
+| 视角 | Hugging Face 数据集 | 本地放置路径 |
+|---|---|---|
+| 左目 | [KevinMathew/stereo4d-lefteye-perspective](https://huggingface.co/datasets/KevinMathew/stereo4d-lefteye-perspective) | `data/stereo4d_hf_all_usable_832x480/left/` |
+| 右目 | [KevinMathew/stereo4d-righteye-perspective](https://huggingface.co/datasets/KevinMathew/stereo4d-righteye-perspective) | `data/stereo4d_hf_all_usable_832x480/right/` |
+
+放好视频后，运行 ShareCaptioner 流程生成带 caption 的训练目录：
+
+```text
+data/stereo4d_hf_all_usable_832x480_sharecaptioner/
+  left/*.mp4
+  right/*.mp4
+  right/*.txt
+```
+
 其中：
 
 - Stereo4D-derived 数据使用 `domain_label = 'parallel'`。

@@ -52,6 +52,24 @@ data/<dataset_name>/
     cache/wan_stereo/cache_512x288x81/
 ```
 
+### Stereo4D HF pre-rectified source
+
+For the Stereo4D-derived parallel-domain data used by this replica, download the third-party Hugging Face pre-rectified left/right perspective clips:
+
+| Eye | Hugging Face dataset | Local placement |
+|---|---|---|
+| Left eye | [KevinMathew/stereo4d-lefteye-perspective](https://huggingface.co/datasets/KevinMathew/stereo4d-lefteye-perspective) | `data/stereo4d_hf_all_usable_832x480/left/` |
+| Right eye | [KevinMathew/stereo4d-righteye-perspective](https://huggingface.co/datasets/KevinMathew/stereo4d-righteye-perspective) | `data/stereo4d_hf_all_usable_832x480/right/` |
+
+After placing the videos, run the ShareCaptioner pipeline to create the captioned training directory:
+
+```text
+data/stereo4d_hf_all_usable_832x480_sharecaptioner/
+  left/*.mp4
+  right/*.mp4
+  right/*.txt
+```
+
 Use `domain_label = 'parallel'` for Stereo4D-derived data and `domain_label = 'converged'` for 3D Movie data. Captions live beside the right-eye videos as `right/*.txt`. Dataset batches can be captioned and cached independently, then mixed through multiple `[[directory]]` entries in the dataset TOML.
 
 ## Training Replicate
