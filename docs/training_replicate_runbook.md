@@ -12,11 +12,10 @@ huggingface-cli download KlingTeam/StereoPilot StereoPilot.safetensors --local-d
 huggingface-cli download Wan-AI/Wan2.1-T2V-1.3B --local-dir StereoPilot/ckpt/Wan2.1-T2V-1.3B
 ```
 
-Download the processed dataset release from Baidu Netdisk:
+Download the processed dataset release from Google Drive:
 
 ```text
-Link: https://pan.baidu.com/s/17Rx4y81n4OfNn36Uw7CvFA
-Extraction code: 7138
+Link: https://drive.google.com/drive/folders/1bKKTdAPXoXW0pweWmVxcyxafQJ9Bwopb?usp=drive_link
 ```
 
 Verify and extract both after-caption / before-cache archives under the repository `data/` directory:

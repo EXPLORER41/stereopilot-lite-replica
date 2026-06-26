@@ -58,11 +58,10 @@ data/<dataset_name>/
 
 ## Processed Dataset Release
 
-For internal research sharing, a prepared after-caption / before-cache dataset release is available on Baidu Netdisk:
+For internal research sharing, a prepared after-caption / before-cache dataset release is available on Google Drive:
 
 ```text
-Link: https://pan.baidu.com/s/17Rx4y81n4OfNn36Uw7CvFA
-Extraction code: 7138
+Link: https://drive.google.com/drive/folders/1bKKTdAPXoXW0pweWmVxcyxafQJ9Bwopb?usp=drive_link
 ```
 
 The shared folder contains two dataset archives and their SHA256 checksum files:

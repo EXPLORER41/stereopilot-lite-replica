@@ -17,11 +17,10 @@ huggingface-cli download Wan-AI/Wan2.1-T2V-1.3B --local-dir StereoPilot/ckpt/Wan
 
 ## Processed Dataset Release
 
-For internal research sharing, the current after-caption / before-cache training data is available on Baidu Netdisk:
+For internal research sharing, the current after-caption / before-cache training data is available on Google Drive:
 
 ```text
-Link: https://pan.baidu.com/s/17Rx4y81n4OfNn36Uw7CvFA
-Extraction code: 7138
+Link: https://drive.google.com/drive/folders/1bKKTdAPXoXW0pweWmVxcyxafQJ9Bwopb?usp=drive_link
 ```
 
 Download the two `.tar.zst` archives and their `.sha256` files, then extract them under the repository `data/` directory:

@@ -58,11 +58,10 @@ data/<dataset_name>/
 
 ## 已处理数据包下载
 
-为了便于组内复现，目前已将 after-caption / before-cache 阶段的数据包上传到百度网盘：
+为了便于组内复现，目前已将 after-caption / before-cache 阶段的数据包上传到 Google Drive 文件夹：
 
 ```text
-链接：https://pan.baidu.com/s/17Rx4y81n4OfNn36Uw7CvFA
-提取码：7138
+链接：https://drive.google.com/drive/folders/1bKKTdAPXoXW0pweWmVxcyxafQJ9Bwopb?usp=drive_link
 ```
 
 网盘文件夹中包含两个数据包和对应的 SHA256 校验文件：

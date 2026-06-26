@@ -209,7 +209,7 @@ Reference file:
 envs/share4video_caption_optional_5090.yml
 ```
 
-Normal users can skip this if they use the Baidu processed dataset release described in `docs/model_and_data_downloads.md`.
+Normal users can skip this if they use the Google Drive processed dataset release described in `docs/model_and_data_downloads.md`.
 
 ## 4. Which environment to use for each command
 
