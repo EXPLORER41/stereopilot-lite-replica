@@ -39,6 +39,14 @@ data/stereo4d_hf_all_usable_832x480_sharecaptioner/
 data/3dmovie_all_832x480_sharecaptioner_84f/
 ```
 
+> The fixed-seed recipe below intentionally uses the Stereo4D archive and the
+> Batch1 3D Movie root above. The expanded 3D Movie release now contains three
+> archives and 31,251 clips across seven dataset roots. It is documented in
+> [`model_and_data_downloads.md`](model_and_data_downloads.md), together with
+> its manifest and seven-directory TOML. Do not point this recipe at the outer
+> Batch3 release container or expect it to consume all expanded data without
+> regenerating the dataset configuration and subset manifests.
+
 ## 2. Create fixed-seed subset manifests
 
 Run from the repository root:

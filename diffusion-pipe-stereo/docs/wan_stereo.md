@@ -42,6 +42,23 @@ Recommended clip preparation:
 - no subtitles, watermarks, credits, shot changes, or black borders
 - start with `512x288x81`; scale to `640x368x81` or `832x480x81` after sanity checks
 
+## 3D Movie Dataset Download
+
+The expanded converged-stereo 3D Movie release is distributed from the shared
+[Google Drive folder](https://drive.google.com/drive/folders/1bKKTdAPXoXW0pweWmVxcyxafQJ9Bwopb?usp=drive_link)
+as three immutable archives containing 31,251 captioned clips in total. The
+`3dmovie_release_all_31251clips/` Drive index directory provides
+`release_manifest.json`, `README.md`, and the
+seven-directory `wan_stereo_dataset_3dmovie_all_31251.toml` template.
+
+Download all archives and SHA256 sidecars, verify them, and extract them under a
+common data parent without flattening dataset roots. The release is
+after-caption / before-cache, so run `tools/wan_stereo_dataset_qa.py` and
+generate cache locally for each root before cache-dependent training. See
+[`../../docs/model_and_data_downloads.md`](../../docs/model_and_data_downloads.md)
+for archive names, extraction layout, and the boundary between the expanded
+release and the fixed-seed 5k/5k replicate recipe.
+
 ## Run
 
 Edit the paths in:

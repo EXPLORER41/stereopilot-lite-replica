@@ -64,28 +64,31 @@ data/<dataset_name>/
 链接：https://drive.google.com/drive/folders/1bKKTdAPXoXW0pweWmVxcyxafQJ9Bwopb?usp=drive_link
 ```
 
-网盘文件夹中包含两个数据包和对应的 SHA256 校验文件：
+当前 3D Movie converged-stereo release 共 **31,251 个已 caption clips**，分为三个不可变的 `.tar.zst` 压缩包：Batch1（6,858）、Batch2（6,242）和 Batch3（18,151）。在网盘共享目录中，先打开 `3dmovie_release_all_31251clips/`，其中包含：
 
-| 压缩包 | 内容 | 解压到哪里 | 解压后的本地路径 |
-|---|---|---|---|
-| `stereo4d_hf_all_usable_832x480_sharecaptioner_after_caption_before_cache.tar.zst` | Stereo4D-derived parallel 数据，6241 对带 caption 的左右目视频 | 仓库的 `data/` 目录 | `data/stereo4d_hf_all_usable_832x480_sharecaptioner/` |
-| `3dmovie_all_832x480_sharecaptioner_84f_after_caption_before_cache.tar.zst` | 3D Movie converged 数据，6858 对带 caption 的左右目视频 | 仓库的 `data/` 目录 | `data/3dmovie_all_832x480_sharecaptioner_84f/` |
+- `release_manifest.json`：压缩包名、SHA256、clip 数量、目录布局和 QA 范围。
+- `README.md`：校验、解压、QA、cache 和训练说明。
+- `wan_stereo_dataset_3dmovie_all_31251.toml`：与当前 release 布局对应的 7 个数据根目录模板。
 
-推荐解压流程：
+请下载三个压缩包及其 `.sha256` 校验文件，完成校验后解压到同一个数据父目录。不要将不同 release 或 batch 的 `left/`、`right/` 目录扁平合并，因为 clip 文件名只在各自数据根目录内唯一。Batch1 和 Batch2 各解压为一个数据根目录；Batch3 在其 release 容器下解压为 Batch13--Batch17 五个数据根目录。
 
 ```bash
-cd /path/to/downloaded/StereoPilot_release
-sha256sum -c stereo4d_hf_all_usable_832x480_sharecaptioner_after_caption_before_cache.tar.zst.sha256
-sha256sum -c 3dmovie_all_832x480_sharecaptioner_84f_after_caption_before_cache.tar.zst.sha256
+archive='3dmovie_all_832x480_sharecaptioner_84f_after_caption_before_cache.tar.zst'
+sidecar="${archive}.sha256"
+expected=$(awk '{print $1}' "$sidecar")
+actual=$(sha256sum "$archive" | awk '{print $1}')
+test "$expected" = "$actual" && echo 'SHA256 OK'
 
-mkdir -p /path/to/stereopilot-lite-replica/data
-tar -I zstd -xf stereo4d_hf_all_usable_832x480_sharecaptioner_after_caption_before_cache.tar.zst \
-  -C /path/to/stereopilot-lite-replica/data
+mkdir -p /path/to/stereopilot-lite-replica/data/3dmovie
 tar -I zstd -xf 3dmovie_all_832x480_sharecaptioner_84f_after_caption_before_cache.tar.zst \
-  -C /path/to/stereopilot-lite-replica/data
+  -C /path/to/stereopilot-lite-replica/data/3dmovie
+tar -I zstd -xf 3dmovie_incremental_captain_batch8_12_832x480_sharecaptioner_84f_after_caption_before_cache.tar.zst \
+  -C /path/to/stereopilot-lite-replica/data/3dmovie
+tar -I zstd -xf 3dmovie_release_batch3_18151clips_batches13_17_sharecaptioner_after_caption_before_cache.tar.zst \
+  -C /path/to/stereopilot-lite-replica/data/3dmovie
 ```
 
-这两个包都**不包含 cache**。公开复现默认使用更接近官方的 `832x480x81` bucket；`512x288x81` 配置保留为更快的低成本实验变体。
+这些压缩包都处于 after-caption / before-cache 阶段，不包含 cache。请使用提供的 7-root TOML，先对每个 root 运行 `diffusion-pipe-stereo/tools/wan_stereo_dataset_qa.py`，再为选定训练 bucket 本地生成 cache。公开复现的 fixed-seed 5k/5k 配方仍是较小的独立配方，不会自动使用扩展后的 31,251-clip release，并且仍需单独提供 Stereo4D parallel 数据根目录；完整下载与训练说明见 `docs/model_and_data_downloads.md`。
 
 ### Captioner 来源说明
 

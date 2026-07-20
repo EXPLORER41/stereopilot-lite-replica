@@ -15,34 +15,77 @@ huggingface-cli download KlingTeam/StereoPilot StereoPilot.safetensors --local-d
 huggingface-cli download Wan-AI/Wan2.1-T2V-1.3B --local-dir StereoPilot/ckpt/Wan2.1-T2V-1.3B
 ```
 
-## Processed Dataset Release
+## Processed 3D Movie Dataset Release
 
-For internal research sharing, the current after-caption / before-cache training data is available on Google Drive:
+For internal research sharing, the prepared after-caption / before-cache 3D
+Movie release is available on [Google Drive](https://drive.google.com/drive/folders/1bKKTdAPXoXW0pweWmVxcyxafQJ9Bwopb?usp=drive_link).
+The Drive folder is authoritative for its current archive names, SHA256 values,
+and release layouts.
 
-```text
-Link: https://drive.google.com/drive/folders/1bKKTdAPXoXW0pweWmVxcyxafQJ9Bwopb?usp=drive_link
-```
+### Separate Stereo4D Requirement For The Fixed-Seed Recipe
 
-Download the two `.tar.zst` archives and their `.sha256` files, then extract them under the repository `data/` directory:
+The existing balanced 5k/5k replicate recipe also requires the following
+parallel-data root when it is separately provided. It is not contained in the
+three 3D Movie archives described below:
 
 | Archive | Resulting local path | Domain label |
 |---|---|---|
 | `stereo4d_hf_all_usable_832x480_sharecaptioner_after_caption_before_cache.tar.zst` | `data/stereo4d_hf_all_usable_832x480_sharecaptioner/` | `parallel` |
-| `3dmovie_all_832x480_sharecaptioner_84f_after_caption_before_cache.tar.zst` | `data/3dmovie_all_832x480_sharecaptioner_84f/` | `converged` |
+
+### Expanded 3D Movie Converged Release
+
+The current 3D Movie release contains **31,251 captioned converged-stereo
+clips** distributed as three immutable archives. Download all three archives and
+their `.sha256` sidecars. In the shared Drive folder, the
+`3dmovie_release_all_31251clips/` index directory contains
+`release_manifest.json`, `README.md`, and
+`wan_stereo_dataset_3dmovie_all_31251.toml`; read those files before extracting.
+
+| Release | Clips | Archive | Extracted dataset roots |
+|---|---:|---|---|
+| Batch1 | 6,858 | `3dmovie_all_832x480_sharecaptioner_84f_after_caption_before_cache.tar.zst` | one root: `3dmovie_all_832x480_sharecaptioner_84f/` |
+| Batch2 | 6,242 | `3dmovie_incremental_captain_batch8_12_832x480_sharecaptioner_84f_after_caption_before_cache.tar.zst` | one root: `3dmovie_incremental_captain_batch8_12_832x480_sharecaptioner_84f/` |
+| Batch3 | 18,151 | `3dmovie_release_batch3_18151clips_batches13_17_sharecaptioner_after_caption_before_cache.tar.zst` | five roots: Batch13 through Batch17 under the release container |
+
+All 3D Movie roots use `domain_label = 'converged'`. Each root contains paired
+`left/*.mp4`, `right/*.mp4`, and `right/*.txt`; `right/` is the target path and
+`left/` is the control path. Do not flatten or merge `left/` and `right/`
+directories across roots because clip stems are only unique within a root.
+
+Verify each archive by comparing the first token in its sidecar with the
+archive's SHA256. This form is portable even if a sidecar retains the original
+creation path:
 
 ```bash
-cd /path/to/downloaded/StereoPilot_release
-sha256sum -c stereo4d_hf_all_usable_832x480_sharecaptioner_after_caption_before_cache.tar.zst.sha256
-sha256sum -c 3dmovie_all_832x480_sharecaptioner_84f_after_caption_before_cache.tar.zst.sha256
-
-mkdir -p /path/to/stereopilot-lite-replica/data
-tar -I zstd -xf stereo4d_hf_all_usable_832x480_sharecaptioner_after_caption_before_cache.tar.zst \
-  -C /path/to/stereopilot-lite-replica/data
-tar -I zstd -xf 3dmovie_all_832x480_sharecaptioner_84f_after_caption_before_cache.tar.zst \
-  -C /path/to/stereopilot-lite-replica/data
+archive='3dmovie_all_832x480_sharecaptioner_84f_after_caption_before_cache.tar.zst'
+sidecar="${archive}.sha256"
+expected=$(awk '{print $1}' "$sidecar")
+actual=$(sha256sum "$archive" | awk '{print $1}')
+test "$expected" = "$actual" && echo 'SHA256 OK'
 ```
 
-The archives do not include cache files. Generate cache locally for the bucket used by the training config, preferably `832x480x81` for the official-aligned recipe.
+Repeat the check for all three 3D Movie archives. Extract them under one common
+data parent without flattening the archive structure:
+
+```bash
+mkdir -p /path/to/stereopilot-lite-replica/data/3dmovie
+tar -I zstd -xf 3dmovie_all_832x480_sharecaptioner_84f_after_caption_before_cache.tar.zst \
+  -C /path/to/stereopilot-lite-replica/data/3dmovie
+tar -I zstd -xf 3dmovie_incremental_captain_batch8_12_832x480_sharecaptioner_84f_after_caption_before_cache.tar.zst \
+  -C /path/to/stereopilot-lite-replica/data/3dmovie
+tar -I zstd -xf 3dmovie_release_batch3_18151clips_batches13_17_sharecaptioner_after_caption_before_cache.tar.zst \
+  -C /path/to/stereopilot-lite-replica/data/3dmovie
+```
+
+Use the supplied `wan_stereo_dataset_3dmovie_all_31251.toml` as the seven-root
+dataset template. Replace its data-parent placeholder, run
+`diffusion-pipe-stereo/tools/wan_stereo_dataset_qa.py` for every root, and then
+generate cache locally. The release is after-caption / before-cache: it does
+not contain `right/cache/wan_stereo/cache_<bucket>/`.
+
+The existing balanced 5k/5k configs remain a separate fixed-seed recipe. Do not
+substitute the outer Batch3 release container for a dataset root or assume that
+those configs automatically consume the expanded 31,251-clip release.
 
 ## Optional Captioner Sources
 

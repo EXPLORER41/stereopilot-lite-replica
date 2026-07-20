@@ -58,34 +58,31 @@ data/<dataset_name>/
 
 ## Processed Dataset Release
 
-For internal research sharing, a prepared after-caption / before-cache dataset release is available on Google Drive:
+Prepared after-caption / before-cache data is available from the shared
+[Google Drive release folder](https://drive.google.com/drive/folders/1bKKTdAPXoXW0pweWmVxcyxafQJ9Bwopb?usp=drive_link).
+The Drive folder is authoritative for archive names, checksums, layouts, and QA
+scope. See [`docs/model_and_data_downloads.md`](docs/model_and_data_downloads.md)
+for full download and extraction instructions.
 
-```text
-Link: https://drive.google.com/drive/folders/1bKKTdAPXoXW0pweWmVxcyxafQJ9Bwopb?usp=drive_link
-```
+### Expanded 3D Movie Release
 
-The shared folder contains two dataset archives and their SHA256 checksum files:
+The current converged-stereo 3D Movie release contains **31,251 captioned
+clips** in three immutable `.tar.zst` archives: Batch1 (6,858), Batch2 (6,242),
+and Batch3 (18,151). In the shared Drive folder, open
+`3dmovie_release_all_31251clips/`; it provides:
 
-| Archive | Contents | Extract under | Resulting local path |
-|---|---|---|---|
-| `stereo4d_hf_all_usable_832x480_sharecaptioner_after_caption_before_cache.tar.zst` | Stereo4D-derived parallel data, 6241 captioned left/right pairs | repository `data/` | `data/stereo4d_hf_all_usable_832x480_sharecaptioner/` |
-| `3dmovie_all_832x480_sharecaptioner_84f_after_caption_before_cache.tar.zst` | 3D Movie converged data, 6858 captioned left/right pairs | repository `data/` | `data/3dmovie_all_832x480_sharecaptioner_84f/` |
+- `release_manifest.json`: archive names, SHA256 values, clip counts, layouts,
+  and QA scope.
+- `README.md`: verification, extraction, QA, cache, and training instructions.
+- `wan_stereo_dataset_3dmovie_all_31251.toml`: a seven-directory dataset
+  template for the current release layout.
 
-Example extraction workflow:
-
-```bash
-cd /path/to/downloaded/StereoPilot_release
-sha256sum -c stereo4d_hf_all_usable_832x480_sharecaptioner_after_caption_before_cache.tar.zst.sha256
-sha256sum -c 3dmovie_all_832x480_sharecaptioner_84f_after_caption_before_cache.tar.zst.sha256
-
-mkdir -p /path/to/stereopilot-lite-replica/data
-tar -I zstd -xf stereo4d_hf_all_usable_832x480_sharecaptioner_after_caption_before_cache.tar.zst \
-  -C /path/to/stereopilot-lite-replica/data
-tar -I zstd -xf 3dmovie_all_832x480_sharecaptioner_84f_after_caption_before_cache.tar.zst \
-  -C /path/to/stereopilot-lite-replica/data
-```
-
-These archives intentionally do **not** include cache files. The public default recipe uses the official-aligned `832x480x81` bucket; the `512x288x81` configs are kept as faster low-cost variants.
+Download all three archives and their `.sha256` sidecars, verify them, and
+extract them under a common data parent without flattening `left/` or `right/`
+directories. The archives do **not** include cache files; generate cache locally
+for the bucket used by the selected training config. The existing fixed-seed
+5k/5k runbook remains a smaller recipe and does not automatically consume the
+expanded 31,251-clip release.
 
 ### Captioner Source Note
 
