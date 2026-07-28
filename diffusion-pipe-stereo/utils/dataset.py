@@ -1024,7 +1024,17 @@ class Dataset:
         super().__init__()
         self.dataset_config = dataset_config
         self.model = model
-        self.model_name = self.model.name
+        # Model identity and cache compatibility are distinct concepts. A
+        # topology-only variant may safely reuse upstream VAE/text caches while
+        # retaining its own model name for logs, manifests, and checkpoints.
+        cache_namespace = getattr(self.model, 'cache_namespace', None)
+        if cache_namespace is None:
+            self.model_name = self.model.name
+        else:
+            if not isinstance(cache_namespace, str) or not cache_namespace.strip():
+                raise ValueError('model cache_namespace must be a non-empty string')
+            self.model_name = cache_namespace
+        print(f'Model identity = {self.model.name}; cache namespace = {self.model_name}')
         # TODO: remove. Doing this because Wan and Cosmos-Predict2 use the same latents.
         # if self.model_name == 'wan' and len(self.model.get_text_encoders()) == 0:
         #     self.model_name = 'cosmos_predict2'

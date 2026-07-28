@@ -10,7 +10,12 @@ cd "$WORKSPACE"
 python -m py_compile \
   train.py \
   utils/dataset.py \
+  utils/reproducibility.py \
   models/wan_stereo.py \
+  models/wan_stereo_dual.py \
+  models/wan_stereo_dual_utils.py \
+  tools/run_with_vram_monitor.py \
+  tools/validate_wan_stereo_dual_artifacts.py \
   tools/wan_stereo_dataset_qa.py \
   tools/prepare_stereo4d_hf_smoke.py \
   tools/export_wan_stereo_lora.py
@@ -25,5 +30,8 @@ PY
 
 python - <<'PY'
 from models.wan_stereo import WanStereoPipeline
-print('pipeline', WanStereoPipeline.name)
+from models.wan_stereo_dual import WanStereoDualPipeline
+print('shared_pipeline', WanStereoPipeline.name)
+print('dual_pipeline', WanStereoDualPipeline.name)
+print('dual_cache_namespace', WanStereoDualPipeline.cache_namespace)
 PY

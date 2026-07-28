@@ -1,5 +1,9 @@
 # Training Replicate Runbook
 
+> This document preserves the v3 `wan_stereo` shared-backbone recipe. For the
+> v4 independent L2R/R2L implementation, use
+> [`dual_backbone_training_runbook.md`](dual_backbone_training_runbook.md).
+
 The public default recipe follows the official-aligned 832x480x81 bucket, using a fixed-seed 5000 Stereo4D + 5000 3D Movie subset, effective batch size 16 through gradient accumulation, 10 epochs, AdamW, and full cycle reconstruction loss. A 512x288x81 variant is kept for faster low-cost experiments.
 
 ## 1. Prepare external assets

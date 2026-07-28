@@ -1,11 +1,16 @@
-# StereoPilot-lite Replica: FullFT + Inference Acceleration
+# StereoPilot-lite Replica: Dual FullFT + Inference Acceleration
 
-> **Version status:** This branch is **v3 / current recommended release**. It is the preferred entry point for group members who want to reproduce the latest training pipeline and inference acceleration workflow.
+> **Version status:** This tree is the **v4 release candidate**. The dual +
+> standard AdamW + GA1 bridge run must pass on this exact tree before the
+> public `FullFT-InferAccel-v4` branch is declared validated.
 
 
 中文说明请见 [README.zh-CN.md](README.zh-CN.md).
 
-This branch, `FullFT-InferAccel-v3`, is a public-safe research framework for StereoPilot-lite. It combines the latest full-parameter training replication pipeline with the latest inference acceleration tooling.
+The planned `FullFT-InferAccel-v4` branch is a public-safe research framework
+for StereoPilot-lite. It adds an independent L2R/R2L dual-backbone FullFT path,
+keeps the v3 shared-backbone baseline, and preserves the inference acceleration
+tooling.
 
 The repository contains code, configuration templates, runbooks, and placeholder directories only. It does **not** include model weights, prepared datasets, caches, checkpoints, exported safetensors, raw movies, or generated videos.
 
@@ -98,7 +103,15 @@ These external code/model assets are not bundled in this repository. See `diffus
 
 ## Training Replicate
 
-The current training replicate targets a full-parameter StereoPilot-style pipeline rather than LoRA. It includes:
+The repository now exposes two explicitly different FullFT model types:
+
+- `wan_stereo`: the v3 shared-backbone engineering baseline.
+- `wan_stereo_dual`: the v4 paper-aligned topology with independent L2R and
+  R2L Transformers, bidirectional reconstruction, and cycle loss.
+
+Both use the same compatible VAE/text cache namespace, `wan_stereo`; the dual
+model keeps its distinct identity in logs, checkpoints, and manifests. The
+training framework includes:
 
 - ShareCaptioner-based video captions.
 - Stereo4D parallel + 3D Movie converged mixed-domain training.
@@ -107,16 +120,28 @@ The current training replicate targets a full-parameter StereoPilot-style pipeli
 - `cycle_detach = false`.
 - Fixed-seed `sample_manifest` filtering for reproducible balanced subsets.
 - Balanced 5000 Stereo4D + 5000 3D Movie training.
-- Public default bucket is `832x480x81`; `512x288x81` is kept as a fast variant.
-- `gradient_accumulation_steps = 16`, giving effective batch size 16 on one GPU.
-- 10 epochs, with checkpoints saved every 2 epochs.
-- Export to official StereoPilot-compatible safetensors.
+- Separate L2R `model.safetensors` and R2L `r2l_model.safetensors` exports.
+- A dual manifest and full DeepSpeed checkpoint path.
+
+### Dual validation matrix
+
+| Path | Hardware / bucket | Optimizer / GA | Current result | Supported claim |
+|---|---|---|---|---|
+| `wan_stereo_dual` | RTX 5090 32 GiB / 512 | standard AdamW / GA1 | Final v4-candidate bridge run pending; historical predecessor completed two updates | Engineering smoke only after this exact candidate passes |
+| `wan_stereo_dual` | RTX 5090 32 GiB / 512 | standard AdamW / GA16 | Update 1 completed; OOM during update 2, second microbatch backward | Does not fit this 32 GiB GPU |
+| `wan_stereo_dual` | high-memory target / 832 | standard AdamW / GA16 | Unvalidated template | Requires sufficient memory per rank |
+
+GA1 is an execution/save/resume smoke, not a replacement for the intended GA16
+training recipe and not evidence of convergence or output quality. The current
+dual implementation requires `pipeline_stages = 1`; multiple GPUs do not
+automatically split the two Transformers.
 
 Start with:
 
 ```text
 docs/INSTALL.md
 docs/training_replicate_runbook.md
+docs/dual_backbone_training_runbook.md
 docs/data_layout.md
 docs/model_and_data_downloads.md
 ```
@@ -124,11 +149,15 @@ docs/model_and_data_downloads.md
 Key example configs:
 
 ```text
-# Public default, official-aligned bucket
+# v4 RTX 5090 two-update engineering smoke
+diffusion-pipe-stereo/examples/wan_stereo_dual_fullft_smoke_512_ga1_adamw.toml
+
+# v4 high-memory target; explicitly unvalidated
+diffusion-pipe-stereo/examples/wan_stereo_dual_fullft_832_ga16_adamw_high_vram_unvalidated.toml
+
+# v3 shared-backbone recipes retained as baselines
 diffusion-pipe-stereo/examples/wan_stereo_dataset.balanced5k_832_ga16.toml
 diffusion-pipe-stereo/examples/wan_stereo_fullft_balanced5k_832_ga16_10epoch.toml
-
-# Faster low-cost variant
 diffusion-pipe-stereo/examples/wan_stereo_dataset.balanced5k_512_ga16.toml
 diffusion-pipe-stereo/examples/wan_stereo_fullft_balanced5k_512_ga16_10epoch.toml
 ```

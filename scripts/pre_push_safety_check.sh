@@ -16,7 +16,14 @@ if git ls-files data datasets runs stereopilot_exports models | grep -Ev '(^|/)(
 fi
 
 echo "[safety] checking large files"
-if find . -type f -size +95M -not -path './.git/*' -print | grep .; then
+large_files=$(
+  git ls-files -co --exclude-standard -z \
+    | wc -c --files0-from=- \
+    | awk -v limit=$((95 * 1024 * 1024)) \
+        '$1 > limit && $2 != "total" { $1=""; sub(/^ /, ""); print }'
+)
+if [ -n "$large_files" ]; then
+  printf '%s\n' "$large_files"
   echo "[safety] file larger than 95M found"
   fail=1
 fi

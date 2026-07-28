@@ -29,6 +29,7 @@ import utils.saver
 from utils.isolate_rng import isolate_rng
 from utils.patches import apply_patches
 from utils.unsloth_utils import unsloth_checkpoint
+from utils.reproducibility import seed_experiment
 from utils.pipeline import ManualPipelineModule
 
 # needed for broadcasting Queue in dataset.py
@@ -292,6 +293,13 @@ if __name__ == '__main__':
     # needed for broadcasting Queue in dataset.py
     torch.cuda.set_device(local_rank)
 
+    # Keep shared-vs-dual A/B runs reproducible. Dataset ordering is already
+    # deterministic; this additionally fixes timestep and framework RNG state.
+    seed_pair = seed_experiment(config, rank)
+    if seed_pair is not None:
+        experiment_seed, rank_seed = seed_pair
+        print(f'Experiment seed = {experiment_seed}; rank seed = {rank_seed}')
+
     resume_from_checkpoint = (
         args.resume_from_checkpoint if args.resume_from_checkpoint is not None
         else config.get('resume_from_checkpoint', False)
@@ -327,6 +335,9 @@ if __name__ == '__main__':
     elif model_type == 'wan_stereo':
         from models import wan_stereo
         model = wan_stereo.WanStereoPipeline(config)
+    elif model_type == 'wan_stereo_dual':
+        from models import wan_stereo_dual
+        model = wan_stereo_dual.WanStereoDualPipeline(config)
     elif model_type == 'chroma':
         from models import chroma
         model = chroma.ChromaPipeline(config)

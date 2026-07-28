@@ -1,9 +1,11 @@
-# StereoPilot-lite Replica：FullFT 训练复刻 + 推理加速
+# StereoPilot-lite Replica：Dual FullFT 训练复刻 + 推理加速
 
-> **版本状态：** 这个分支是 **v3 / 当前推荐版本**。如果要复现最新训练链路和推理加速链路，建议从这个分支开始。
+> **版本状态：** 当前代码树是 **v4 发布候选**。只有在这份候选代码本身完成
+> dual + 标准 AdamW + GA1 的桥接验证后，才会把公开
+> `FullFT-InferAccel-v4` 分支标记为已验证。
 
 
-这个分支是 `FullFT-InferAccel-v3`，用于公开整理当前最新的 StereoPilot-lite 研究框架。它包含两条主线：
+计划发布的 `FullFT-InferAccel-v4` 用于公开整理 StereoPilot-lite 研究框架。它新增独立 L2R/R2L dual-backbone FullFT 链路，保留 v3 shared-backbone 基线，并继续保留推理加速工具。
 
 1. **Training replicate**：复刻并扩展 StereoPilot 的 full-parameter 训练链路。
 2. **Inference acceleration**：在官方 StereoPilot 推理框架上探索推理加速，重点包括 SageAttention 和 Wan VAE 加速。
@@ -104,7 +106,12 @@ tar -I zstd -xf 3dmovie_release_batch3_18151clips_batches13_17_sharecaptioner_af
 
 ## Training replicate 主线
 
-当前训练复刻框架支持：
+当前训练复刻框架明确区分两种 FullFT 模型：
+
+- `wan_stereo`：v3 的 shared-backbone 工程基线；
+- `wan_stereo_dual`：v4 的独立 L2R/R2L Transformer 链路，更接近论文中的双生成器拓扑。
+
+两者使用兼容的 `wan_stereo` VAE/text cache namespace，但 dual 在日志、checkpoint 和 manifest 中保留自己的 `wan_stereo_dual` 身份。框架支持：
 
 - full-parameter training，不是 LoRA；
 - ShareCaptioner-based video captions；
@@ -114,16 +121,25 @@ tar -I zstd -xf 3dmovie_release_batch3_18151clips_batches13_17_sharecaptioner_af
 - `cycle_detach = false`；
 - fixed-seed `sample_manifest`，用于可复现地抽取 balanced subset；
 - balanced 5k Stereo4D + 5k 3D Movie；
-- 公开复现默认 bucket 为 `832x480x81`，`512x288x81` 作为快速变体保留；
-- `gradient_accumulation_steps = 16`，等效 batch size 16；
-- 10 epochs，每 2 epochs 保存 checkpoint；
-- 导出官方 StereoPilot 格式 safetensors。
+- dual 分别导出 L2R `model.safetensors` 和 R2L `r2l_model.safetensors`；
+- dual manifest 和完整 DeepSpeed checkpoint 链路。
+
+### Dual 验证矩阵
+
+| 链路 | 硬件 / bucket | 优化器 / GA | 当前结果 | 可以支持的结论 |
+|---|---|---|---|---|
+| `wan_stereo_dual` | RTX 5090 32 GiB / 512 | 标准 AdamW / GA1 | 最终 v4 候选桥接验证待运行；历史前驱版本完成过两个 update | 只有本候选通过后才能称工程 smoke 已验证 |
+| `wan_stereo_dual` | RTX 5090 32 GiB / 512 | 标准 AdamW / GA16 | update 1 完成；update 2 的第 2 个 microbatch backward OOM | 无法在这张 32 GiB GPU 上运行 |
+| `wan_stereo_dual` | 高显存目标 / 832 | 标准 AdamW / GA16 | 未验证模板 | 要求每个参与 rank 有足够显存 |
+
+GA1 只用于验证执行、保存和恢复链路，不替代正式 GA16 训练超参数，也不能证明收敛或质量。当前 dual 要求 `pipeline_stages = 1`，多张 GPU 不会自动把两套 Transformer 拆开。
 
 推荐入口文档：
 
 ```text
 docs/INSTALL.md
 docs/training_replicate_runbook.md
+docs/dual_backbone_training_runbook.md
 docs/data_layout.md
 docs/model_and_data_downloads.md
 ```
@@ -131,11 +147,15 @@ docs/model_and_data_downloads.md
 核心配置模板：
 
 ```text
-# 公开复现默认，官方对齐 bucket
+# v4：RTX 5090 两个 update 的工程 smoke
+diffusion-pipe-stereo/examples/wan_stereo_dual_fullft_smoke_512_ga1_adamw.toml
+
+# v4：高显存目标模板，明确标记为未验证
+diffusion-pipe-stereo/examples/wan_stereo_dual_fullft_832_ga16_adamw_high_vram_unvalidated.toml
+
+# v3 shared-backbone 基线配方继续保留
 diffusion-pipe-stereo/examples/wan_stereo_dataset.balanced5k_832_ga16.toml
 diffusion-pipe-stereo/examples/wan_stereo_fullft_balanced5k_832_ga16_10epoch.toml
-
-# 更快的低成本变体
 diffusion-pipe-stereo/examples/wan_stereo_dataset.balanced5k_512_ga16.toml
 diffusion-pipe-stereo/examples/wan_stereo_fullft_balanced5k_512_ga16_10epoch.toml
 ```

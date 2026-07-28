@@ -1,0 +1,53 @@
+# RTX 5090 engineering smoke for the independent dual-backbone path.
+# Replace /path/to/workspace in a local copy before running. This two-update
+# smoke validates execution and artifacts; it is not a convergence recipe.
+output_dir = '/path/to/workspace/runs/wan_stereo_dual_fullft_smoke_512_ga1_adamw'
+dataset = '/path/to/workspace/local_configs/wan_stereo_dataset.balanced5k_512_ga16.toml'
+seed = 20260726
+
+resume_from_checkpoint = false
+epochs = 1000
+max_steps = 2
+micro_batch_size_per_gpu = 1
+pipeline_stages = 1
+gradient_accumulation_steps = 1
+gradient_clipping = 1
+warmup_steps = 0
+
+eval_every_n_epochs = 0
+eval_before_first_step = false
+save_every_n_steps = 2
+checkpoint_every_n_minutes = 999999
+activation_checkpointing = 'unsloth'
+partition_method = 'parameters'
+save_dtype = 'bfloat16'
+caching_batch_size = 1
+steps_per_print = 1
+video_clip_mode = 'single_beginning'
+blocks_to_swap = 0
+
+[model]
+type = 'wan_stereo_dual'
+ckpt_path = '/path/to/workspace/StereoPilot/ckpt/Wan2.1-T2V-1.3B'
+dtype = 'bfloat16'
+transformer_dtype = 'bfloat16'
+cache_text_embeddings = true
+stereo_timestep = 1.0
+domain_label = 'parallel'
+stereo_loss_mode = 'cycle_recon'
+cycle_loss_weight = 0.5
+cycle_detach = false
+cycle_checkpoint_blocks = true
+
+[optimizer]
+type = 'AdamW'
+lr = 5e-5
+betas = [0.9, 0.99]
+weight_decay = 0.01
+eps = 1e-8
+
+[monitoring]
+enable_wandb = false
+wandb_api_key = ''
+wandb_tracker_name = ''
+wandb_run_name = ''
