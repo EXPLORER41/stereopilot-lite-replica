@@ -3,6 +3,7 @@
 scripts/* text eol=lf
 *.py text eol=lf
 *.toml text eol=lf
+*.md text eol=lf
 
 # These vendored snapshots contain legacy CRLF blobs. Treat exactly these
 # files as opaque so a fresh checkout stays clean without a huge no-op
