@@ -1,14 +1,13 @@
 # StereoPilot-lite Replica: Dual FullFT + Inference Acceleration
 
-> **Version status:** This tree is the **v4 release candidate**. The 512-cache
+> **Version status:** This tree is the **FullFT-InferAccel-v4** branch. The 512-cache
 > dual + standard AdamW + GA1 cold run, step-2-to-3 resume, and official L2R
-> inference smoke passed on one RTX 5090 32 GiB. Public branch publication is
-> still pending.
+> inference smoke passed on one RTX 5090 32 GiB.
 
 
 中文说明请见 [README.zh-CN.md](README.zh-CN.md).
 
-The planned `FullFT-InferAccel-v4` branch is a public-safe research framework
+The `FullFT-InferAccel-v4` branch is a public-safe research framework
 for StereoPilot-lite. It adds an independent L2R/R2L dual-backbone FullFT path,
 keeps the v3 shared-backbone baseline, and preserves the inference acceleration
 tooling.

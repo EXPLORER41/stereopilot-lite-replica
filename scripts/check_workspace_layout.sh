@@ -33,6 +33,7 @@ required=(
   "diffusion-pipe-stereo/tests/test_dual_backbone_model_contract.py"
   "diffusion-pipe-stereo/tests/test_dual_backbone_utils.py"
   "diffusion-pipe-stereo/tests/test_dual_experiment_configs.py"
+  "diffusion-pipe-stereo/tests/test_dual_artifact_validator.py"
   "diffusion-pipe-stereo/tests/test_reproducibility.py"
   "diffusion-pipe-stereo/docs/sharecaptioner_captioning.md"
   "inference_accel/README.md"

@@ -1,11 +1,11 @@
 # StereoPilot-lite Replica：Dual FullFT 训练复刻 + 推理加速
 
-> **版本状态：** 当前代码树是 **v4 发布候选**。512 cache 下的 dual + 标准
+> **版本状态：** 当前代码树对应 **FullFT-InferAccel-v4** 分支。512 cache 下的 dual + 标准
 > AdamW + GA1 冷启动、step 2 到 step 3 恢复，以及官方 L2R 推理 smoke 已在
-> 单张 RTX 5090 32 GiB 上通过；公开分支仍待发布。
+> 单张 RTX 5090 32 GiB 上通过。
 
 
-计划发布的 `FullFT-InferAccel-v4` 用于公开整理 StereoPilot-lite 研究框架。它新增独立 L2R/R2L dual-backbone FullFT 链路，保留 v3 shared-backbone 基线，并继续保留推理加速工具。
+`FullFT-InferAccel-v4` 用于公开整理 StereoPilot-lite 研究框架。它新增独立 L2R/R2L dual-backbone FullFT 链路，保留 v3 shared-backbone 基线，并继续保留推理加速工具。
 
 1. **Training replicate**：复刻并扩展 StereoPilot 的 full-parameter 训练链路。
 2. **Inference acceleration**：在官方 StereoPilot 推理框架上探索推理加速，重点包括 SageAttention 和 Wan VAE 加速。
