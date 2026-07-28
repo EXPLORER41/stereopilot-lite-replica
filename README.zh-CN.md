@@ -1,8 +1,8 @@
 # StereoPilot-lite Replica：Dual FullFT 训练复刻 + 推理加速
 
-> **版本状态：** 当前代码树是 **v4 发布候选**。只有在这份候选代码本身完成
-> dual + 标准 AdamW + GA1 的桥接验证后，才会把公开
-> `FullFT-InferAccel-v4` 分支标记为已验证。
+> **版本状态：** 当前代码树是 **v4 发布候选**。512 cache 下的 dual + 标准
+> AdamW + GA1 冷启动、step 2 到 step 3 恢复，以及官方 L2R 推理 smoke 已在
+> 单张 RTX 5090 32 GiB 上通过；公开分支仍待发布。
 
 
 计划发布的 `FullFT-InferAccel-v4` 用于公开整理 StereoPilot-lite 研究框架。它新增独立 L2R/R2L dual-backbone FullFT 链路，保留 v3 shared-backbone 基线，并继续保留推理加速工具。
@@ -128,11 +128,14 @@ tar -I zstd -xf 3dmovie_release_batch3_18151clips_batches13_17_sharecaptioner_af
 
 | 链路 | 硬件 / bucket | 优化器 / GA | 当前结果 | 可以支持的结论 |
 |---|---|---|---|---|
-| `wan_stereo_dual` | RTX 5090 32 GiB / 512 | 标准 AdamW / GA1 | 最终 v4 候选桥接验证待运行；历史前驱版本完成过两个 update | 只有本候选通过后才能称工程 smoke 已验证 |
+| `wan_stereo_dual` | RTX 5090 32 GiB / 512 | 标准 AdamW / GA1 | 已通过：冷启动两个 update、恢复到 step 3、官方 L2R 推理；训练峰值 31,108 / 31,068 MiB | 512 工程执行、保存、恢复和推理链路已验证 |
 | `wan_stereo_dual` | RTX 5090 32 GiB / 512 | 标准 AdamW / GA16 | update 1 完成；update 2 的第 2 个 microbatch backward OOM | 无法在这张 32 GiB GPU 上运行 |
 | `wan_stereo_dual` | 高显存目标 / 832 | 标准 AdamW / GA16 | 未验证模板 | 要求每个参与 rank 有足够显存 |
 
 GA1 只用于验证执行、保存和恢复链路，不替代正式 GA16 训练超参数，也不能证明收敛或质量。当前 dual 要求 `pipeline_stages = 1`，多张 GPU 不会自动把两套 Transformer 拆开。
+
+脱敏证据和结论边界见
+[`docs/validation/dual_adamw_ga1_5090.md`](docs/validation/dual_adamw_ga1_5090.md)。
 
 推荐入口文档：
 

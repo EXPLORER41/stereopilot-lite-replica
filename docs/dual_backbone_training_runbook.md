@@ -69,9 +69,10 @@ NCCL_P2P_DISABLE=1 NCCL_IB_DISABLE=1 deepspeed --num_gpus=1 train.py --deepspeed
 
 ## 3. Preflight the RTX 5090
 
-The historical GA1 run peaked close to the 32 GiB limit. Use an otherwise idle
-GPU and reserve at least 25 GiB of free disk for a cold two-update run. A resume
-test that keeps both step-2 and step-3 states needs substantially more space.
+The validated GA1 cold run peaked at 31,108 MiB, close to the 32 GiB limit. Use
+an otherwise idle GPU and reserve at least 25 GiB of free disk for a cold
+two-update run. Keeping both step-2 and step-3 states needs about another 23 GB;
+check free space again before resume.
 
 ```bash
 nvidia-smi
@@ -106,8 +107,16 @@ Validate both directional exports and the DeepSpeed state:
 cd "$WORKSPACE/diffusion-pipe-stereo"
 python tools/validate_wan_stereo_dual_artifacts.py \
   "$RUN_DIR/step2" \
-  --checkpoint-dir "$RUN_DIR/global_step2"
+  --checkpoint-dir "$RUN_DIR/global_step2" \
+  --expected-step 2 \
+  --require-standard-adamw-state
 ```
+
+For DeepSpeed stage 0, optimizer state is embedded in
+`mp_rank_00_model_states.pt`; a separate `*optim_states.pt` file is not
+expected. The validator checks either supported layout and, for this standard
+AdamW smoke, verifies non-empty moments, step counters, scheduler state, and no
+skipped updates.
 
 ## 5. Resume from step 2 to step 3
 
@@ -124,6 +133,18 @@ bash scripts/run_dual_512_adamw_ga1_smoke.sh \
   --resume_from_checkpoint "$run_name"
 ```
 
+Hash the step-2 checkpoint and both directional exports before and after the
+resume. The source hashes must remain unchanged. Then validate step 3:
+
+```bash
+cd "$WORKSPACE/diffusion-pipe-stereo"
+python tools/validate_wan_stereo_dual_artifacts.py \
+  "$RUN_DIR/step3" \
+  --checkpoint-dir "$RUN_DIR/global_step3" \
+  --expected-step 3 \
+  --require-standard-adamw-state
+```
+
 Do not describe resume as bitwise-identical reproduction: the current framework
 does not persist every Python, NumPy, Torch, and CUDA RNG state. The engineering
 check establishes that AdamW moments, scheduler, dataloader state, and training
@@ -132,9 +153,23 @@ can continue without resetting.
 ## 6. L2R inference smoke
 
 Normal StereoPilot inference consumes the L2R `model.safetensors`. R2L remains
-available for cycle training and directional evaluation. Point the official
-`StereoPilot/sample.py` inference config at the validated L2R export, run the
-bundled sample video, and confirm that the output is non-empty and decodable.
+available for cycle training and directional evaluation. Export only L2R and
+check it against the official checkpoint schema:
+
+```bash
+cd "$WORKSPACE/diffusion-pipe-stereo"
+python tools/export_wan_stereo_full_model.py \
+  --input "$RUN_DIR/step3" \
+  --output "$WORKSPACE/validation/dual_ga1/StereoPilot_dual_L2R_step3.safetensors" \
+  --reference "$WORKSPACE/StereoPilot/ckpt/StereoPilot.safetensors" \
+  --save-dtype reference
+```
+
+The exporter must report 827 input/reference keys with zero missing, extra, or
+shape-mismatched keys. Point both `transformer_path` and `pretrained_path` in a
+local inference TOML at that exported L2R file, run the bundled sample with
+`StereoPilot/sample.py`, and verify a non-empty, decodable 832 x 480, 81-frame,
+16-fps output. Do not point normal inference at `r2l_model.safetensors`.
 
 Do not upload the resolved configs, caches, checkpoints, safetensors, logs, or
 generated videos. Record only a sanitized validation summary with source commit,

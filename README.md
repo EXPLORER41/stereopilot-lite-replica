@@ -1,8 +1,9 @@
 # StereoPilot-lite Replica: Dual FullFT + Inference Acceleration
 
-> **Version status:** This tree is the **v4 release candidate**. The dual +
-> standard AdamW + GA1 bridge run must pass on this exact tree before the
-> public `FullFT-InferAccel-v4` branch is declared validated.
+> **Version status:** This tree is the **v4 release candidate**. The 512-cache
+> dual + standard AdamW + GA1 cold run, step-2-to-3 resume, and official L2R
+> inference smoke passed on one RTX 5090 32 GiB. Public branch publication is
+> still pending.
 
 
 中文说明请见 [README.zh-CN.md](README.zh-CN.md).
@@ -127,7 +128,7 @@ training framework includes:
 
 | Path | Hardware / bucket | Optimizer / GA | Current result | Supported claim |
 |---|---|---|---|---|
-| `wan_stereo_dual` | RTX 5090 32 GiB / 512 | standard AdamW / GA1 | Final v4-candidate bridge run pending; historical predecessor completed two updates | Engineering smoke only after this exact candidate passes |
+| `wan_stereo_dual` | RTX 5090 32 GiB / 512 | standard AdamW / GA1 | Passed: two cold updates, resume to step 3, and official L2R inference; training peaks 31,108 / 31,068 MiB | 512 engineering execution/save/resume/inference chain validated |
 | `wan_stereo_dual` | RTX 5090 32 GiB / 512 | standard AdamW / GA16 | Update 1 completed; OOM during update 2, second microbatch backward | Does not fit this 32 GiB GPU |
 | `wan_stereo_dual` | high-memory target / 832 | standard AdamW / GA16 | Unvalidated template | Requires sufficient memory per rank |
 
@@ -135,6 +136,9 @@ GA1 is an execution/save/resume smoke, not a replacement for the intended GA16
 training recipe and not evidence of convergence or output quality. The current
 dual implementation requires `pipeline_stages = 1`; multiple GPUs do not
 automatically split the two Transformers.
+
+See [`docs/validation/dual_adamw_ga1_5090.md`](docs/validation/dual_adamw_ga1_5090.md)
+for the sanitized evidence and exact claim boundary.
 
 Start with:
 
