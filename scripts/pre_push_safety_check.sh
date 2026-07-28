@@ -18,8 +18,8 @@ fi
 echo "[safety] checking large files"
 large_files=$(
   git ls-files -co --exclude-standard -z \
-    | wc -c --files0-from=- \
-    | awk -v limit=$((95 * 1024 * 1024)) \
+    | LC_ALL=C wc -c --files0-from=- \
+    | LC_ALL=C awk -v limit=$((95 * 1024 * 1024)) \
         '$1 > limit && $2 != "total" { $1=""; sub(/^ /, ""); print }'
 )
 if [ -n "$large_files" ]; then
