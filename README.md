@@ -12,6 +12,86 @@ for StereoPilot-lite. It adds an independent L2R/R2L dual-backbone FullFT path,
 keeps the v3 shared-backbone baseline, and preserves the inference acceleration
 tooling.
 
+## What changed from v3
+
+| Area | v3 | v4 |
+|---|---|---|
+| Training topology | `wan_stereo`: one shared Transformer used for both directions | Adds `wan_stereo_dual`: independent L2R/R2L Transformers, closer to the paper's dual-generator topology; the v3 path remains available |
+| Cache identity | Model and VAE/text-cache identity both use `wan_stereo` | Dual keeps `name = 'wan_stereo_dual'` for runs and checkpoints while using `cache_namespace = 'wan_stereo'` for compatible caches |
+| Saving and validation | Shared-backbone export path | Separate L2R/R2L exports, `dual_backbone_manifest.json`, fixed experiment/rank initial seeding, artifact validation, contract tests, and VRAM monitoring |
+| Inference acceleration | SageAttention and Wan VAE acceleration tools | Unchanged from v3; v4 reuses the same acceleration overlay and official inference skeleton |
+
+v4 is an engineering replica with a topology closer to the public paper description,
+not a claim of complete reproduction of the unpublished official training system.
+
+## Choose and resolve a dual configuration
+
+| Intended use | Training config | Dataset config | Evidence status |
+|---|---|---|---|
+| RTX 5090 engineering smoke: 512, standard AdamW, GA1 | [`wan_stereo_dual_fullft_smoke_512_ga1_adamw.toml`](diffusion-pipe-stereo/examples/wan_stereo_dual_fullft_smoke_512_ga1_adamw.toml) | [`wan_stereo_dataset.balanced5k_512_ga16.toml`](diffusion-pipe-stereo/examples/wan_stereo_dataset.balanced5k_512_ga16.toml) | Passed two cold updates, step-2-to-3 resume, and official L2R inference; this validates execution, not convergence or quality |
+| High-memory target: 832, standard AdamW, GA16 | [`wan_stereo_dual_fullft_832_ga16_adamw_high_vram_unvalidated.toml`](diffusion-pipe-stereo/examples/wan_stereo_dual_fullft_832_ga16_adamw_high_vram_unvalidated.toml) | [`wan_stereo_dataset.balanced5k_832_ga16.toml`](diffusion-pipe-stereo/examples/wan_stereo_dataset.balanced5k_832_ga16.toml) | Configuration and contract checks passed; hardware feasibility and long-run stability are not yet validated |
+| v3 shared-backbone baseline | Existing `wan_stereo_*` examples | Matching 512 or 832 dataset template | Retained for controlled shared-vs-dual comparisons |
+
+The 512/GA16 dual path with standard AdamW is known to exceed a 32 GiB RTX 5090:
+update 1 completed, then update 2 failed during the second microbatch backward.
+
+### Where to edit the configuration
+
+Copy the selected training and dataset TOMLs to a machine-local directory
+outside the Git checkout, resolve all machine-specific paths there, and do not
+commit those resolved copies. The runbook calls this external location
+`$LOCAL_ROOT/configs`; keeping configs and raw telemetry outside the checkout
+prevents an accidental `git add` from collecting machine paths or credentials.
+
+- In the training TOML, set `output_dir`, `dataset` (the resolved dataset TOML,
+  not a data directory), and `[model].ckpt_path`.
+- In the dataset TOML, verify `size_buckets`; set every `[[directory]].path` to
+  the right-eye directory, `control_path` to the matching left-eye directory,
+  and `sample_manifest` to the intended manifest.
+- The two balanced-5k manifests are not bundled; generate them with the fixed
+  seed and domain labels documented in the dual runbook before caching.
+- Gradient accumulation is controlled only by
+  `gradient_accumulation_steps` in the training TOML. The `_ga16` suffix in the
+  historical dataset filename does not control GA or change cache contents.
+- Keep the current dual constraints: `model.type = 'wan_stereo_dual'`,
+  `pipeline_stages = 1`, `model.cache_text_embeddings = true`,
+  `model.stereo_loss_mode = 'cycle_recon'`, `blocks_to_swap = 0`, and no
+  adapter/LoRA section.
+
+Do **not** create a long GA16 run by changing only GA1 to GA16 in the smoke
+file. The GA1 file also contains `max_steps = 2`, `warmup_steps = 0`, and
+step-based saving. Start from the published 832/GA16 target template for a
+long-run configuration.
+
+### 832/GA16 on high-memory compute
+
+The 832/GA16 template is provided so users with suitable high-memory compute can
+evaluate the intended configuration; it is not an end-to-end validated recipe.
+Before a long run, prepare a matching 832 cache and derive a separate two-update
+preflight config with its own output directory. Only use `--trust_cache` when
+videos, captions, manifests, bucket/frame count, and base VAE/text encoders all
+match the existing cache.
+
+`pipeline_stages = 1` is a hard requirement and does not split the two
+Transformers across GPUs. Every data-parallel rank must have enough memory for
+the complete dual parameters, gradients, activations, runtime buffers, and
+unsharded standard AdamW state. With data parallelism, effective global batch
+is:
+
+```text
+micro_batch_size_per_gpu x gradient_accumulation_steps x data_parallel_world_size
+```
+
+Therefore MB1 + GA16 on `N` data-parallel ranks gives global batch `16N`, not
+16. A single data-parallel rank is the cleanest validation of the published
+GA16 configuration. Changing GA to `16/N` (when integral) preserves global
+batch 16 but creates a separately labeled experiment, not the published GA16
+configuration. No minimum GPU memory for 832/GA16 is claimed; run the short
+preflight first. See the
+[`832/GA16 high-memory quick start`](docs/dual_backbone_training_runbook.md#7-high-memory-832ga16-quick-start)
+for path resolution, cache generation, preflight validation, and long-run
+handoff.
+
 The repository contains code, configuration templates, runbooks, and placeholder directories only. It does **not** include model weights, prepared datasets, caches, checkpoints, exported safetensors, raw movies, or generated videos.
 
 ## Repository Layout
@@ -106,8 +186,9 @@ These external code/model assets are not bundled in this repository. See `diffus
 The repository now exposes two explicitly different FullFT model types:
 
 - `wan_stereo`: the v3 shared-backbone engineering baseline.
-- `wan_stereo_dual`: the v4 paper-aligned topology with independent L2R and
-  R2L Transformers, bidirectional reconstruction, and cycle loss.
+- `wan_stereo_dual`: the v4 topology with independent L2R and R2L Transformers,
+  bidirectional reconstruction, and cycle loss, closer to the paper's public
+  dual-generator description.
 
 Both use the same compatible VAE/text cache namespace, `wan_stereo`; the dual
 model keeps its distinct identity in logs, checkpoints, and manifests. The
@@ -123,21 +204,12 @@ training framework includes:
 - Separate L2R `model.safetensors` and R2L `r2l_model.safetensors` exports.
 - A dual manifest and full DeepSpeed checkpoint path.
 
-### Dual validation matrix
-
-| Path | Hardware / bucket | Optimizer / GA | Current result | Supported claim |
-|---|---|---|---|---|
-| `wan_stereo_dual` | RTX 5090 32 GiB / 512 | standard AdamW / GA1 | Passed: two cold updates, resume to step 3, and official L2R inference; training peaks 31,108 / 31,068 MiB | 512 engineering execution/save/resume/inference chain validated |
-| `wan_stereo_dual` | RTX 5090 32 GiB / 512 | standard AdamW / GA16 | Update 1 completed; OOM during update 2, second microbatch backward | Does not fit this 32 GiB GPU |
-| `wan_stereo_dual` | high-memory target / 832 | standard AdamW / GA16 | Unvalidated template | Requires sufficient memory per rank |
-
-GA1 is an execution/save/resume smoke, not a replacement for the intended GA16
-training recipe and not evidence of convergence or output quality. The current
-dual implementation requires `pipeline_stages = 1`; multiple GPUs do not
-automatically split the two Transformers.
-
-See [`docs/validation/dual_adamw_ga1_5090.md`](docs/validation/dual_adamw_ga1_5090.md)
-for the sanitized evidence and exact claim boundary.
+Configuration choice, path resolution, and the GA1/GA16 evidence boundary are
+summarized near the top of this README. See
+[`docs/validation/dual_adamw_ga1_5090.md`](docs/validation/dual_adamw_ga1_5090.md)
+for the sanitized 5090 evidence and exact supported claim, and
+[`docs/dual_backbone_training_runbook.md`](docs/dual_backbone_training_runbook.md)
+for the complete dual workflow.
 
 Start with:
 
@@ -147,22 +219,6 @@ docs/training_replicate_runbook.md
 docs/dual_backbone_training_runbook.md
 docs/data_layout.md
 docs/model_and_data_downloads.md
-```
-
-Key example configs:
-
-```text
-# v4 RTX 5090 two-update engineering smoke
-diffusion-pipe-stereo/examples/wan_stereo_dual_fullft_smoke_512_ga1_adamw.toml
-
-# v4 high-memory target; explicitly unvalidated
-diffusion-pipe-stereo/examples/wan_stereo_dual_fullft_832_ga16_adamw_high_vram_unvalidated.toml
-
-# v3 shared-backbone recipes retained as baselines
-diffusion-pipe-stereo/examples/wan_stereo_dataset.balanced5k_832_ga16.toml
-diffusion-pipe-stereo/examples/wan_stereo_fullft_balanced5k_832_ga16_10epoch.toml
-diffusion-pipe-stereo/examples/wan_stereo_dataset.balanced5k_512_ga16.toml
-diffusion-pipe-stereo/examples/wan_stereo_fullft_balanced5k_512_ga16_10epoch.toml
 ```
 
 ## Inference Acceleration

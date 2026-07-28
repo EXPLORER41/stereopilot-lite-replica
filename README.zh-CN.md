@@ -10,6 +10,70 @@
 1. **Training replicate**：复刻并扩展 StereoPilot 的 full-parameter 训练链路。
 2. **Inference acceleration**：在官方 StereoPilot 推理框架上探索推理加速，重点包括 SageAttention 和 Wan VAE 加速。
 
+## v4 相比 v3 的变化
+
+| 方面 | v3 | v4 |
+|---|---|---|
+| 训练拓扑 | `wan_stereo`：两个方向共用一套 Transformer | 新增 `wan_stereo_dual`：L2R/R2L 使用独立 Transformer，更接近论文公开描述中的双生成器拓扑；v3 链路继续保留 |
+| Cache 身份 | 模型身份和 VAE/text cache 身份都使用 `wan_stereo` | dual 在运行和 checkpoint 中保留 `name = 'wan_stereo_dual'`，同时通过 `cache_namespace = 'wan_stereo'` 复用兼容 cache |
+| 保存与验证 | shared-backbone 导出链路 | 新增独立 L2R/R2L 导出、`dual_backbone_manifest.json`、固定 experiment/rank 初始 seed、artifact validator、契约测试和显存监控 |
+| 推理加速 | SageAttention 和 Wan VAE 加速工具 | 与 v3 相同；v4 继续复用原有加速 overlay 和官方推理 skeleton |
+
+v4 是在公开信息基础上的工程复刻，拓扑比 v3 更接近论文描述，但不声称完整复现未公开的官方训练系统。
+
+## 选择并解析 dual 配置
+
+| 使用目的 | 训练配置 | Dataset 配置 | 验证状态 |
+|---|---|---|---|
+| RTX 5090 工程 smoke：512、标准 AdamW、GA1 | [`wan_stereo_dual_fullft_smoke_512_ga1_adamw.toml`](diffusion-pipe-stereo/examples/wan_stereo_dual_fullft_smoke_512_ga1_adamw.toml) | [`wan_stereo_dataset.balanced5k_512_ga16.toml`](diffusion-pipe-stereo/examples/wan_stereo_dataset.balanced5k_512_ga16.toml) | 已通过冷启动两个 update、step 2 到 step 3 恢复及官方 L2R 推理；只证明工程链路，不证明收敛或质量 |
+| 高显存目标：832、标准 AdamW、GA16 | [`wan_stereo_dual_fullft_832_ga16_adamw_high_vram_unvalidated.toml`](diffusion-pipe-stereo/examples/wan_stereo_dual_fullft_832_ga16_adamw_high_vram_unvalidated.toml) | [`wan_stereo_dataset.balanced5k_832_ga16.toml`](diffusion-pipe-stereo/examples/wan_stereo_dataset.balanced5k_832_ga16.toml) | 已通过结构和配置契约检查，可作为高显存环境的验证起点；硬件可行性和长跑稳定性尚未验证 |
+| v3 shared-backbone 基线 | 现有 `wan_stereo_*` examples | 对应的 512 或 832 dataset 模板 | 继续保留，用于 shared 与 dual 的受控对比 |
+
+已知 512/GA16 dual + 标准 AdamW 超出 32 GiB RTX 5090：update 1 完成，但 update 2 的第二个 microbatch backward OOM。
+
+### 在哪里修改配置
+
+先把选定的训练 TOML 和 dataset TOML 复制到 Git checkout 外的机器本地目录，只在该副本中解析机器路径；不要提交 resolved 配置。Runbook 将这个外部目录记为 `$LOCAL_ROOT/configs`。把配置和原始 telemetry 放在 checkout 外，可以避免 `git add` 意外收集机器路径或凭据。
+
+- 训练 TOML：设置 `output_dir`、`dataset`（指向 resolved dataset TOML，
+  不是数据目录）和 `[model].ckpt_path`。
+- Dataset TOML：核对 `size_buckets`；每个 `[[directory]].path` 指向
+  right-eye 目录，`control_path` 指向对应 left-eye 目录，
+  `sample_manifest` 指向目标 manifest。
+- 两个 balanced-5k manifest 不随仓库上传；cache 前应按 dual runbook 中的
+  固定 seed 和 domain label 生成。
+- GA 只由训练 TOML 中的 `gradient_accumulation_steps` 控制。Dataset
+  历史文件名里的 `_ga16` 不控制 GA，也不会改变 cache 内容。
+- 保持 dual 的硬约束：`model.type = 'wan_stereo_dual'`、
+  `pipeline_stages = 1`、`model.cache_text_embeddings = true`、
+  `model.stereo_loss_mode = 'cycle_recon'`、`blocks_to_swap = 0`，并且不要
+  添加 adapter/LoRA 配置。
+
+不要只把 GA1 smoke 文件中的 GA1 改成 GA16 后用于长跑。该文件还包含
+`max_steps = 2`、`warmup_steps = 0` 和按 step 保存，只用于两-update 工程
+验证。正式长跑应从公开的 832/GA16 高显存目标模板开始。
+
+### 高显存环境中的 832/GA16
+
+仓库提供 832/GA16 模板，供具备合适高显存算力的用户验证目标配置；它不是已经完成端到端验证的 recipe。长跑前应先准备匹配的 832 cache，并派生一个使用独立输出目录的两-update preflight 配置。只有当视频、caption、manifest、bucket/帧数和基础 VAE/text encoder 全部匹配时，才能使用 `--trust_cache`。
+
+`pipeline_stages = 1` 是硬约束，不会把两套 Transformer 自动拆到不同
+GPU。每个 data-parallel rank 都必须有足够显存容纳完整 dual 参数、梯度、
+activations、运行 buffers 和未分片的标准 AdamW state。数据并行下的有效
+global batch 为：
+
+```text
+micro_batch_size_per_gpu x gradient_accumulation_steps x data_parallel_world_size
+```
+
+因此 MB1 + GA16 在 `N` 个 data-parallel rank 上的 global batch 是 `16N`，
+不是 16。使用单个 data-parallel rank 最能保持公开 GA16 配置的实验语义；
+把 GA 改为 `16/N`（结果为整数时）虽然可以维持 global batch 16，但这已经
+是需要单独标注的实验，不再是公开的 GA16 配置。目前不声明 832/GA16 的
+最低显存要求，应先运行短程 preflight。路径解析、cache 生成、
+preflight 校验和长跑切换见
+[`832/GA16 高显存 quick start`](docs/dual_backbone_training_runbook.md#7-high-memory-832ga16-quick-start)。
+
 本仓库只上传代码、配置模板、runbook 和目录占位说明；不上传模型权重、训练数据、cache、checkpoint、导出模型或生成视频。
 
 ## 目录说明
@@ -109,7 +173,7 @@ tar -I zstd -xf 3dmovie_release_batch3_18151clips_batches13_17_sharecaptioner_af
 当前训练复刻框架明确区分两种 FullFT 模型：
 
 - `wan_stereo`：v3 的 shared-backbone 工程基线；
-- `wan_stereo_dual`：v4 的独立 L2R/R2L Transformer 链路，更接近论文中的双生成器拓扑。
+- `wan_stereo_dual`：v4 的独立 L2R/R2L Transformer 链路，更接近论文公开描述中的双生成器拓扑。
 
 两者使用兼容的 `wan_stereo` VAE/text cache namespace，但 dual 在日志、checkpoint 和 manifest 中保留自己的 `wan_stereo_dual` 身份。框架支持：
 
@@ -124,18 +188,11 @@ tar -I zstd -xf 3dmovie_release_batch3_18151clips_batches13_17_sharecaptioner_af
 - dual 分别导出 L2R `model.safetensors` 和 R2L `r2l_model.safetensors`；
 - dual manifest 和完整 DeepSpeed checkpoint 链路。
 
-### Dual 验证矩阵
-
-| 链路 | 硬件 / bucket | 优化器 / GA | 当前结果 | 可以支持的结论 |
-|---|---|---|---|---|
-| `wan_stereo_dual` | RTX 5090 32 GiB / 512 | 标准 AdamW / GA1 | 已通过：冷启动两个 update、恢复到 step 3、官方 L2R 推理；训练峰值 31,108 / 31,068 MiB | 512 工程执行、保存、恢复和推理链路已验证 |
-| `wan_stereo_dual` | RTX 5090 32 GiB / 512 | 标准 AdamW / GA16 | update 1 完成；update 2 的第 2 个 microbatch backward OOM | 无法在这张 32 GiB GPU 上运行 |
-| `wan_stereo_dual` | 高显存目标 / 832 | 标准 AdamW / GA16 | 未验证模板 | 要求每个参与 rank 有足够显存 |
-
-GA1 只用于验证执行、保存和恢复链路，不替代正式 GA16 训练超参数，也不能证明收敛或质量。当前 dual 要求 `pipeline_stages = 1`，多张 GPU 不会自动把两套 Transformer 拆开。
-
-脱敏证据和结论边界见
-[`docs/validation/dual_adamw_ga1_5090.md`](docs/validation/dual_adamw_ga1_5090.md)。
+配置选择、路径解析和 GA1/GA16 的证据边界已汇总在本 README 开头。5090
+脱敏证据和准确结论边界见
+[`docs/validation/dual_adamw_ga1_5090.md`](docs/validation/dual_adamw_ga1_5090.md)，
+完整 dual 工作流见
+[`docs/dual_backbone_training_runbook.md`](docs/dual_backbone_training_runbook.md)。
 
 推荐入口文档：
 
@@ -145,22 +202,6 @@ docs/training_replicate_runbook.md
 docs/dual_backbone_training_runbook.md
 docs/data_layout.md
 docs/model_and_data_downloads.md
-```
-
-核心配置模板：
-
-```text
-# v4：RTX 5090 两个 update 的工程 smoke
-diffusion-pipe-stereo/examples/wan_stereo_dual_fullft_smoke_512_ga1_adamw.toml
-
-# v4：高显存目标模板，明确标记为未验证
-diffusion-pipe-stereo/examples/wan_stereo_dual_fullft_832_ga16_adamw_high_vram_unvalidated.toml
-
-# v3 shared-backbone 基线配方继续保留
-diffusion-pipe-stereo/examples/wan_stereo_dataset.balanced5k_832_ga16.toml
-diffusion-pipe-stereo/examples/wan_stereo_fullft_balanced5k_832_ga16_10epoch.toml
-diffusion-pipe-stereo/examples/wan_stereo_dataset.balanced5k_512_ga16.toml
-diffusion-pipe-stereo/examples/wan_stereo_fullft_balanced5k_512_ga16_10epoch.toml
 ```
 
 ## Inference acceleration 主线
