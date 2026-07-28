@@ -3,3 +3,11 @@
 scripts/* text eol=lf
 *.py text eol=lf
 *.toml text eol=lf
+
+# These vendored snapshots contain legacy CRLF blobs. Treat exactly these
+# files as opaque so a fresh checkout stays clean without a huge no-op
+# normalization diff in third-party code.
+diffusion-pipe-stereo/submodules/ComfyUI/.ci/update_windows/update.py -text
+diffusion-pipe-stereo/submodules/HunyuanVideo/hyvideo/vae/autoencoder_kl_causal_3d.py -text
+diffusion-pipe-stereo/submodules/HunyuanVideo/hyvideo/vae/unet_causal_3d_blocks.py -text
+diffusion-pipe-stereo/submodules/HunyuanVideo/hyvideo/vae/vae.py -text
