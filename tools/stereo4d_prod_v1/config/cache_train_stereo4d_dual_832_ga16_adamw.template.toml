@@ -1,0 +1,53 @@
+# Frozen V4 supercomputer target used to invoke --cache_only for one shard.
+# Standard AdamW + GA16 is intentionally retained as the downstream training
+# target. These optimizer fields do not change the generated cache tensors.
+# cache_dual_81f.py may replace exactly output_dir, dataset, and model.ckpt_path.
+output_dir = '/path/to/workspace/runtime/cache_dual_81f/shard'
+dataset = '/path/to/workspace/configs/cache_dual_81f/shard/dataset.toml'
+seed = 20260726
+
+resume_from_checkpoint = false
+epochs = 10
+micro_batch_size_per_gpu = 1
+pipeline_stages = 1
+gradient_accumulation_steps = 16
+gradient_clipping = 1
+warmup_steps = 300
+
+eval_every_n_epochs = 0
+eval_before_first_step = false
+save_every_n_epochs = 2
+checkpoint_every_n_epochs = 2
+activation_checkpointing = 'unsloth'
+partition_method = 'parameters'
+save_dtype = 'bfloat16'
+caching_batch_size = 1
+steps_per_print = 50
+video_clip_mode = 'single_beginning'
+blocks_to_swap = 0
+
+[model]
+type = 'wan_stereo_dual'
+ckpt_path = '/path/to/workspace/StereoPilot/ckpt/Wan2.1-T2V-1.3B'
+dtype = 'bfloat16'
+transformer_dtype = 'bfloat16'
+cache_text_embeddings = true
+stereo_timestep = 1.0
+domain_label = 'parallel'
+stereo_loss_mode = 'cycle_recon'
+cycle_loss_weight = 0.5
+cycle_detach = false
+cycle_checkpoint_blocks = true
+
+[optimizer]
+type = 'AdamW'
+lr = 5e-5
+betas = [0.9, 0.99]
+weight_decay = 0.01
+eps = 1e-8
+
+[monitoring]
+enable_wandb = false
+wandb_api_key = ''
+wandb_tracker_name = ''
+wandb_run_name = ''

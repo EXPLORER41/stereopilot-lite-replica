@@ -109,9 +109,15 @@ stereo_output/**
 !StereoPilot/asset/*.png
 !StereoPilot/asset/*.jpg
 !StereoPilot/asset/*.jpeg
+
 !StereoPilot/asset/README.md
 !StereoPilot/sample/*.mp4
 !StereoPilot/sample/README.md
+
+# Stereo4D production site contract. It contains machine-local protected
+# roots and is intentionally materialized from the tracked public example.
+tools/stereo4d_prod_v1/config/pipeline_contract.toml
+tools/stereo4d_prod_v1/config/pipeline_contract.local.toml
 
 # Local generated reports/logs
 *.log

@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "purpose": "fixed 10-source fresh-run rectifier equivalence cohort",
+  "required_native_frames_per_eye": 199,
+  "required_native_fps": 30,
+  "required_shape": [480, 832, 3],
+  "primary_acceptance": "all 3980 decoded RGB24 frames are np.array_equal and all PTS equal i/30",
+  "clips": [
+    {"clip_id": "CMwZrkhQ0ck_69969970", "video_id": "CMwZrkhQ0ck", "selection_class": "clean"},
+    {"clip_id": "NylbhD8pIqU_15081748", "video_id": "NylbhD8pIqU", "selection_class": "clean"},
+    {"clip_id": "4ECOoYl2Lvw_41775108", "video_id": "4ECOoYl2Lvw", "selection_class": "clean"},
+    {"clip_id": "3ncuRH1QTgU_121855189", "video_id": "3ncuRH1QTgU", "selection_class": "clean"},
+    {"clip_id": "vnTSRgwoVSQ_225959293", "video_id": "vnTSRgwoVSQ", "selection_class": "clean"},
+    {"clip_id": "90NsQhRPsI0_15081748", "video_id": "90NsQhRPsI0", "selection_class": "edge_vertical_residual"},
+    {"clip_id": "I5RWZsReTMA_494961628", "video_id": "I5RWZsReTMA", "selection_class": "edge_near_black"},
+    {"clip_id": "LNiKk86_T1I_46433333", "video_id": "LNiKk86_T1I", "selection_class": "edge_long_freeze_60fps_source"},
+    {"clip_id": "ijS0fweYcXE_248648649", "video_id": "ijS0fweYcXE", "selection_class": "edge_near_black_border_freeze"},
+    {"clip_id": "qToBDcuuw-s_630764097", "video_id": "qToBDcuuw-s", "selection_class": "edge_freeze_low_black"}
+  ]
+}
+

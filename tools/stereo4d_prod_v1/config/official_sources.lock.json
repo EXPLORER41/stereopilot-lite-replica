@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "pipeline_release": "stereo4d-prod-v1",
+  "stereopilot": {
+    "repository": "https://github.com/KlingAIResearch/StereoPilot.git",
+    "commit": "ec87563542eafda33f667da3215e1f4d8b078f49",
+    "stereo4d_readme_git_blob": "b134a9fa7cbcd5fb43852f8ba5c38dcf2c5642da",
+    "rectify_832_py_git_blob": "9df37e3b8b1565a6d1025a51bfce6eb132d3b87a",
+    "batch_rectify_832_py_git_blob": "763725c022d72dec1c3ccda055bb03d0652647a4",
+    "movie_readme_git_blob": "f0eadba73d6f476bab408eac691575be22597cf7"
+  },
+  "pilot_baseline": {
+    "stereo4d_upstream_commit": "3f40d4139d6ed4126b50ae13cea80e77bd2affd9",
+    "rectify_stereopilot_py_sha256": "2d7b413ec5f7ca54cd9a2a08548f94ccb6c3421be666a3ae27d1efcebd190dd5",
+    "utils_py_sha256": "16572c2812eb5c17aaf0685bb1ccc33e25f01780b5135eed28540bf4558449d1",
+    "physical_frames": 84,
+    "loader_frames": 81,
+    "status": "frozen_legacy_evidence"
+  },
+  "rectification": {
+    "approved_implementations": [
+      {
+        "implementation_id": "official-stereopilot-rectify-832",
+        "code_revision": "ec87563542eafda33f667da3215e1f4d8b078f49",
+        "script_git_blob": "9df37e3b8b1565a6d1025a51bfce6eb132d3b87a",
+        "script_sha256": "d46528a7f31c4207fb7aaa81936dfd87b652e95b141e0b77560d2284395365ea",
+        "approval_basis": "official-upstream-source"
+      },
+      {
+        "implementation_id": "pilot100-compat-rectifier",
+        "code_revision": "3f40d4139d6ed4126b50ae13cea80e77bd2affd9",
+        "script_sha256": "2d7b413ec5f7ca54cd9a2a08548f94ccb6c3421be666a3ae27d1efcebd190dd5",
+        "approval_basis": "owner-approved scoped native30 equivalence after fixed-10 exact PTS and decoded-RGB24 PASS; final-envelope SHA256 31e0ba952e94a2b4f3a71812bd356f73046bbf6b4ebcba07c865d5ab5a327d7f",
+        "approval_scope": {
+          "stage": "native30_rectification_only",
+          "width": 832,
+          "height": 480,
+          "output_hfov": 90,
+          "native_fps": 30,
+          "shared_utils_sha256": "16572c2812eb5c17aaf0685bb1ccc33e25f01780b5135eed28540bf4558449d1",
+          "does_not_approve": [
+            "canonical_16fps_physical81",
+            "qa",
+            "caption",
+            "cache",
+            "full_scale_production"
+          ]
+        }
+      }
+    ],
+    "pending_equivalence_implementations": [],
+    "completed_equivalence_gates": [
+      {
+        "implementation_id": "pilot100-compat-rectifier",
+        "code_revision": "3f40d4139d6ed4126b50ae13cea80e77bd2affd9",
+        "script_sha256": "2d7b413ec5f7ca54cd9a2a08548f94ccb6c3421be666a3ae27d1efcebd190dd5",
+        "required_gate": "fixed-10 exact PTS and RGB24 decoded-frame equality",
+        "status": "passed_and_owner_approved_scoped",
+        "run_id": "4ad98a3fbb1be9323e561a8fb6b3908b",
+        "generation_receipt_sha256": "1864d082c1d95302dcaa0e60f968a5348f013e1dcbdc4baa324afef478fb7380",
+        "comparison_report_sha256": "5dffa339969780e6b3c90fa53f40b5cd4c7deece667c352d943c8d9479b80606",
+        "final_envelope_sha256": "31e0ba952e94a2b4f3a71812bd356f73046bbf6b4ebcba07c865d5ab5a327d7f",
+        "cohort_clip_count": 10,
+        "generated_mp4_count": 80,
+        "verified_final_mp4_count": 40,
+        "verified_eye_pair_count": 20,
+        "acceptance": "exact rational PTS i/30 and decoded RGB24 equality for all 3980 corresponding frame pairs",
+        "approval_scope": "832x480, HFOV90, native30 rectification only"
+      }
+    ]
+  },
+  "caption": {
+    "model_id": "Lin-Chen/ShareCaptioner-Video",
+    "model_revision": "b59e7f65811bf91150508bbfbb49ce7a59226ec9",
+    "snapshot_approval": {
+      "status": "owner_approved",
+      "approval_basis": "Owner approved after the r2 manifest was independently matched to the Hugging Face exact-revision API for Lin-Chen/ShareCaptioner-Video@b59e7f65811bf91150508bbfbb49ce7a59226ec9: all 19 paths/sizes matched; 15 Git blob IDs and 4 LFS SHA256/size identities matched. The ShareGPT4Video fast_captioner defaults match this project's model ID, 30-frame/5x6/800x600/hd_num=16 configuration and prompt. Approval pins this project's caption execution identity only; it does not assert that StereoPilot used this exact revision, tool implementation, runtime, or caption mode.",
+      "manifest_role": "sharecaptioner.snapshot.manifest.json",
+      "manifest_sha256": "80f9a009fe8c30b059596c97eef8d049a85b2873b1650064e00c757651947d51",
+      "tree_sha256": "714defcd790f79afe592e6fb1289ce089a7d3291ddcc25277d5102c21c5ab7f2",
+      "file_count": 19,
+      "symlink_file_count": 19,
+      "total_bytes": 17197017494,
+      "symlink_policy": "regular_files_or_relative_same_repo_hf_blobs_v1"
+    },
+    "input_eye": "left",
+    "sampled_frames": 30,
+    "grid": "5x6",
+    "image_size": "800x600",
+    "hd_num": 16,
+    "production_rule": "sample only from the final physical 81 frames"
+  }
+}

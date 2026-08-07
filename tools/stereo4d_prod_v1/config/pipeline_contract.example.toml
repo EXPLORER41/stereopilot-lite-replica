@@ -1,0 +1,150 @@
+# Public template only.  Copy this file to pipeline_contract.toml, replace the
+# protected roots with real absolute site paths, record the resulting SHA256,
+# and rebuild all release metadata against that exact site contract.
+#
+# The machine-bound contract used by the frozen fixed-10 r3 evidence is not
+# tracked.  Its recorded SHA256 is
+# 10632c48dffd252f3c55f42807d17ad2553c09c8191870f5f8005109211d6f0c.
+
+schema_version = 1
+pipeline_release = "stereo4d-prod-v1"
+dataset_label = "StereoPilot-compatible Stereo4D"
+source_group_key = "video_id"
+
+[release]
+target_accepted_clips = 5000
+minimum_accepted_clips = 4900
+maximum_accepted_clips = 5100
+
+[sharding]
+# Disk capacity, rather than clip count, should set the active shard size.
+# Re-measure the site before each release instead of reusing historical free
+# space readings.
+max_clips = 100
+max_sources = 30
+max_predicted_work_bytes = 8589934592 # 8 GiB
+
+[acceptance_profiles.rectifier_compare10]
+target_accepted_clips = 10
+minimum_accepted_clips = 10
+maximum_accepted_clips = 10
+max_clips = 10
+max_sources = 10
+max_predicted_work_bytes = 8589934592
+fixed_selection_sha256 = "2433f62072b9c443f13056adf5c814df648c4c935e1eb94e1d3373ff41e3bfd6"
+fixed_selection_clip_ids = [
+  "CMwZrkhQ0ck_69969970",
+  "NylbhD8pIqU_15081748",
+  "4ECOoYl2Lvw_41775108",
+  "3ncuRH1QTgU_121855189",
+  "vnTSRgwoVSQ_225959293",
+  "90NsQhRPsI0_15081748",
+  "I5RWZsReTMA_494961628",
+  "LNiKk86_T1I_46433333",
+  "ijS0fweYcXE_248648649",
+  "qToBDcuuw-s_630764097",
+]
+fixed_selection_video_ids = [
+  "CMwZrkhQ0ck",
+  "NylbhD8pIqU",
+  "4ECOoYl2Lvw",
+  "3ncuRH1QTgU",
+  "vnTSRgwoVSQ",
+  "90NsQhRPsI0",
+  "I5RWZsReTMA",
+  "LNiKk86_T1I",
+  "ijS0fweYcXE",
+  "qToBDcuuw-s",
+]
+
+[acceptance_profiles.pilot100]
+target_accepted_clips = 100
+minimum_accepted_clips = 100
+maximum_accepted_clips = 100
+max_clips = 100
+max_sources = 30
+max_predicted_work_bytes = 8589934592
+
+[acceptance_profiles.interruption500]
+target_accepted_clips = 500
+minimum_accepted_clips = 490
+maximum_accepted_clips = 510
+max_clips = 100
+max_sources = 30
+max_predicted_work_bytes = 8589934592
+
+[rectification]
+output_hfov = 90
+width = 832
+height = 480
+run_in_fresh_clip_directory = true
+retry_from_raw_and_npz = true
+reuse_lossy_rectified_equirect_on_retry = false
+
+[canonical]
+fps = 16
+physical_frames = 81
+width = 832
+height = 480
+codec = "libx264"
+crf = 18
+preset = "veryfast"
+pixel_format = "yuv420p"
+output_directory_name = "canonical_832x480_16fps_81f"
+
+[caption]
+input_eye = "left"
+sampled_frames = 30
+require_final_canonical_input = true
+grid_width = 5
+grid_height = 6
+grid_image_width = 800
+grid_image_height = 600
+hd_num = 16
+dtype = "float16"
+max_new_tokens = 512
+do_sample = false
+temperature = 1.0
+top_p = 0.8
+repetition_penalty = 1.005
+prompt = "Here are a few key frames of a video, discribe this video in detail."
+decode_mode = "in_memory_ffmpeg_mjpeg_q2_equivalent_to_legacy_frame_folder"
+
+[cache]
+bucket = [832, 480, 81]
+model_type = "wan_stereo_dual"
+namespace = "wan_stereo"
+fresh_only = true
+cache_text_embeddings = true
+dtype = "bfloat16"
+transformer_dtype = "bfloat16"
+domain_label = "parallel"
+dataset_view_role = "artifacts/caption_81f_dataset"
+reserved_namespace_role = "artifacts/caption_81f_dataset/right/cache/wan_stereo"
+dataset_template_role = "config/cache_dataset_stereo4d_832_81f.template.toml"
+dataset_template_sha256 = "3270385a4db8d32d93e502b8d09b6dda5120fc6d9113b08f60973ddd89a6f889"
+train_template_role = "config/cache_train_stereo4d_dual_832_ga16_adamw.template.toml"
+train_template_sha256 = "cdb988b4b04a86a94f4e6ab073024a770f0879ef024d27131fc2299674401c36"
+
+[storage]
+free_floor_gib = 80
+cleanup_policy = "explicit-owner-approval-after-archive-verified"
+cloud_transfer_policy = "explicit-owner-approval"
+
+[publish]
+mode = "disabled"
+
+[cleanup]
+mode = "disabled"
+
+# Replace both placeholders after copying this template.  They are
+# intentionally relative so loading this example directly fails closed.  The
+# site contract must use absolute paths that identify protected inputs/evidence
+# and must never point at output workspaces.
+[[protected_roots]]
+path = "REPLACE_WITH_ABSOLUTE_COMPLETED_PILOT_EVIDENCE_ROOT"
+reason = "completed pilot evidence"
+
+[[protected_roots]]
+path = "REPLACE_WITH_ABSOLUTE_EXISTING_TRAINING_DATASET_ROOT"
+reason = "existing training dataset"

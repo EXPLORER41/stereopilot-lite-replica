@@ -1,0 +1,11 @@
+# Frozen single-domain template used only to generate one Stereo4D shard cache.
+# cache_dual_81f.py may replace exactly path, control_path, and sample_manifest.
+size_buckets = [[832, 480, 81]]
+num_repeats = 1
+
+[[directory]]
+path = '/path/to/workspace/artifacts/caption_81f_dataset/right'
+control_path = '/path/to/workspace/artifacts/caption_81f_dataset/left'
+domain_label = 'parallel'
+num_repeats = 1
+sample_manifest = '/path/to/workspace/manifests/caption_manifest.jsonl'

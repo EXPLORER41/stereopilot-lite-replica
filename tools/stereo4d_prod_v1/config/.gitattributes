@@ -1,0 +1,7 @@
+# These files participate in byte-level identity checks. Never normalize their
+# line endings on checkout or add.
+cache_dataset_stereo4d_832_81f.template.toml -text
+cache_train_stereo4d_dual_832_ga16_adamw.template.toml -text
+official_sources.lock.json -text
+rectifier_compare10_selection.json -text whitespace=-blank-at-eof
+sharecaptioner.snapshot.manifest.json -text
